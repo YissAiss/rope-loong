@@ -50,7 +50,7 @@ echo ----------------------------------------------------------
 echo  Next steps
 echo ----------------------------------------------------------
 echo  1. Put model weights into models\  (see MODELS.md)
-echo  2. Run: rope-loong.exe   or   run.bat   or   env\pythonw.exe Rope.py
+echo  2. Run: rope-loong.exe    or    env\pythonw.exe Rope.py
 echo.
 pause
 exit /b 0
