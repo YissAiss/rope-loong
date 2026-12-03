@@ -62,6 +62,13 @@ codebases share **no** code, so patches cannot be ported between them.
 4. 工程 / Engineering
    - 依赖升级至 torch 2.7.1+cu128 / onnxruntime-gpu 1.22.0，支持 RTX 50 系列
    - 重写启动器（PyInstaller，无控制台窗口）
+   - 新增 setup.bat（一键安装依赖）与 download_models.bat（24 个权重一键下载 + MD5 校验）
+   - 新增 scripts/check_env.py（环境与模型自检）、CHANGELOG.md、MODELS.md
+
+5. 新增功能 / New features
+   - LAB 色彩匹配：换脸后把结果对齐原图的肤色、色温与亮度分布，强度可调
+   - XSeg 遮罩：用 XSeg 分割模型剔除压在脸上的头发、手、眼镜等遮挡物
+   - 上述两项均按 FaceFusion 的参考实现独立编写，未复制上游 Qt 分支的代码
 
 模型权重 / Model weights
 ------------------------

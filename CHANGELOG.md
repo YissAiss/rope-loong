@@ -30,10 +30,12 @@
 
 新增 `download_models.bat` 与 `scripts/download_models.py`：
 
-- 从公开的模型发布页拉取 19 个文件（约 4.3GB）到 `models/`，逐个校验 MD5
+- 从公开的模型发布页拉取 24 个文件（约 4.7GB）到 `models/`，逐个校验 MD5
 - 已存在且校验通过的自动跳过，中断后重跑可断点续传
 - `--minimal` 只下最少可用的 3 个，`--only` 指定文件，`--list` 只看清单
-- 四个没有公开直链的文件（CodeFormer / occluder / faceparser / res50）会在结尾单独提示
+- 换脸 / 修复 / 检测模型取自 facefusion 资源库，CodeFormer、occluder、faceparser、res50
+  与 CLIPSeg 权重取自上游 Rope 的 `Sapphire` 发布页，全自动，无需手动找文件
+- 下载失败自动重试 3 次并保留 `.part` 续传，实测可绕过 GitHub CDN 偶发的连接中断
 
 ### 其他
 
@@ -118,7 +120,7 @@
 
 - 启动器重写为 `rope-loong.exe`（PyInstaller `--onefile --noconsole`，带图标），找不到环境时弹窗并写 `launcher.log`，不再闪退。
 - 新增 `setup.bat`：一键建虚拟环境并安装依赖，装完自动跑自检。
-- 新增 `scripts/check_env.py`：检查 Python 版本、CUDA provider、26 个模型是否齐全，`--md5` 可校验权重完整性。
+- 新增 `scripts/check_env.py`：检查 Python 版本、CUDA provider、全部模型是否齐全，`--md5` 可校验权重完整性。
 - 新增 `MODELS.md`：全部模型的体积、MD5、来源与授权说明。
 - 新增 `NOTICE`：GPL-3.0 要求的修改声明与上游关系。
 - 清掉约 400 行无调用代码，并移除未使用的 import 与残留变量。
@@ -130,8 +132,13 @@
 
 - 没有 TensorRT 加速（ORT CUDA 已足够，且免去引擎编译的麻烦）
 - 没有 512 输出的批量推理
-- 没有 LAB 色彩匹配与 XSeg 遮罩（本版本用的是 CLIPSeg 文本遮罩、遮挡遮罩、面部解析遮罩）
+- 没有捕获模式（框选桌面窗口实时换脸）、Likeness / Fidelity 双滑杆、Qt 设置页
 - 不支持 AMD / Intel 显卡，也不支持纯 CPU 运行
+
+上游 Qt 版有的 **LAB 色彩匹配** 与 **XSeg 遮罩**，v1.0.1 已按同样思路在本项目实现（见本文第 1、2 节），不需要跟进它的代码。反过来说，本项目有两处是上游 Qt 版没有的：
+
+- **8 个换脸模型**：上游只有 inswapper 一个，靠分块推理模拟 256 / 512 输出
+- **`download_models.bat`**：24 个权重一键下载并校验，上游需要自己凑齐全部模型文件
 
 ---
 

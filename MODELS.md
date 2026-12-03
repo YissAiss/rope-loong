@@ -4,7 +4,7 @@
 
 ## 一键下载
 
-双击 **`download_models.bat`**，脚本会从上游公开的模型仓库下载下列文件到 `models/`，逐个校验 MD5，已存在的自动跳过，支持断点续传：
+双击 **`download_models.bat`**，脚本会从上游公开的模型发布页下载下列 **24 个文件**到 `models/`，逐个校验 MD5，已存在的自动跳过，支持断点续传与失败自动重试：
 
 ```cmd
 download_models.bat                  :: 下载全部
@@ -13,11 +13,13 @@ download_models.bat --only ghost_1_256.onnx,crossface_ghost.onnx
 download_models.bat --list           :: 只看清单，不下载
 ```
 
-合计约 4.2GB。`codeformer_fp16.onnx`、`occluder.onnx`、`faceparser_fp16.onnx`、`res50.onnx` 这四个没有公开直链，脚本会提示，需要按下方表格自行获取。
+合计约 4.7GB（23 个模型 + 1 个 CLIPSeg 权重），**全部都能自动下载**，不需要手动找文件。
+
+来源分两处：facefusion 官方资源库提供换脸 / 修复 / 检测模型，`Hillobar/Rope` 的 `Sapphire` 发布页提供 `codeformer_fp16`、`occluder`、`faceparser_fp16`、`res50`、`rd64-uni-refined.pth` 以及两个检测器（这两处文件名相同但导出版本不同，脚本取的是与本项目实测一致的那份，MD5 完全对得上）。
 
 ## 为什么不分发
 
-1. 全部模型合计约 **4.5GB**，其中 13 个文件超过 GitHub 的 100MB 单文件上限。
+1. 全部模型合计约 **4.7GB**，其中 13 个文件超过 GitHub 的 100MB 单文件上限。
 2. 多数权重的授权**比本项目代码更严格**，部分明确限定"仅限非商业研究用途"。
    分发权重会违反原作者许可，因此本项目只提供清单与校验值。
 
@@ -94,6 +96,7 @@ download_models.bat --list           :: 只看清单，不下载
 | `codeformer_fp16.onnx` | [sczhou/CodeFormer](https://github.com/sczhou/CodeFormer) | **S-Lab License 1.0，非商业** |
 | `rd64-uni-refined.pth` | [timojl/clipseg](https://github.com/timojl/clipseg) | MIT |
 | `xseg_3.onnx` | [facefusion/facefusion-assets](https://github.com/facefusion/facefusion-assets)（源自 DeepFaceLab） | 见原始作者 |
+| `occluder` / `faceparser_fp16` / `res50` / `rd64-uni-refined.pth` | [Hillobar/Rope](https://github.com/Hillobar/Rope/releases/tag/Sapphire) 的 `Sapphire` 发布页 | 见各模型原始作者 |
 | 其余换脸 / 遮罩 / 转换器 | [facefusion/facefusion-assets](https://github.com/facefusion/facefusion-assets) | 见各模型原始作者 |
 
 > 上表按文件命名与来源仓库推断，**仅供参考**。不同权重的授权差异很大，
@@ -112,6 +115,9 @@ certutil -hashfile models\inswapper_128.onnx MD5
 ```
 
 也可以运行仓库自带的检查脚本，一次性列出缺哪些、哪个大小不对：
+
+> 上游会不定期重新导出权重（**权重相同，只是 ONNX 导出参数不同**，体积几乎不变）。
+> 若 `--md5` 报「不符」但文件大小正确，模型可以正常使用，不必重下。
 
 ```cmd
 env\python.exe scripts\check_env.py

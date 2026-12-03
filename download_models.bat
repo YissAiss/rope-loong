@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-cd /d "%~dp0.."
+cd /d "%~dp0."
 
 set "PY="
 if exist "env\python.exe" set "PY=env\python.exe"

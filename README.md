@@ -90,10 +90,10 @@ env\python.exe -c "import onnxruntime; print(onnxruntime.get_available_providers
 
 ### 4. 下载模型
 
-**推荐：双击 `download_models.bat`**，自动下载 19 个文件到 `models\`，逐个校验 MD5，已存在的跳过，断点续传：
+**推荐：双击 `download_models.bat`**，自动下载 24 个文件到 `models\`，逐个校验 MD5，已存在的跳过，断点续传，网络抖动自动重试：
 
 ```cmd
-download_models.bat              :: 全部（约 4.3GB）
+download_models.bat              :: 全部（约 4.7GB）
 download_models.bat --minimal    :: 只下最少可用的 3 个
 download_models.bat --list       :: 只看清单
 ```
@@ -200,8 +200,10 @@ Rope-龙/
 
 - 依赖升级到 torch 2.7.1+cu128 / onnxruntime-gpu 1.22.0，原生支持 RTX 50 系
 - 换脸模型从 1 个扩充到 8 个，预处理按 FaceFusion 参考实现逐位对齐
+- 新增 LAB 色彩匹配（对齐原图肤色色温）与 XSeg 遮罩（剔除压在脸上的头发、手）
 - 全量汉化、Per-Monitor V2 DPI 感知、参数面板重排、模型选择改为平铺点选
 - 修复多处显存泄漏与清理路径缺陷，消除控制台黑窗
+- 提供 `setup.bat`（装依赖）与 `download_models.bat`（24 个权重一键下载 + MD5 校验），上游需要用户自己凑模型
 
 逐条记录见 [CHANGELOG.md](CHANGELOG.md)，GPL 要求的修改声明见 [NOTICE](NOTICE)。
 
