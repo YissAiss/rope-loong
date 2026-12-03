@@ -1,7 +1,6 @@
 import os
 import cv2
-import tkinter as tk
-from PIL import Image, ImageTk
+from PIL import Image
 import threading
 import time
 import numpy as np
@@ -11,7 +10,6 @@ from math import floor, ceil
 import bisect
 import onnxruntime
 import torchvision
-from torchvision.transforms.functional import normalize
 import torch
 from torchvision import transforms
 torchvision.disable_beta_transforms_warning()
@@ -20,7 +18,6 @@ torch.set_grad_enabled(False)
 onnxruntime.set_default_logger_severity(4)
 import rope.Compat as Compat
 
-import inspect
 
 device = 'cuda'
 
@@ -90,6 +87,7 @@ class VideoManager():
         
         self.rec_thread = []
         self.markers = []
+        self.audio_sp = []
         self.is_image_loaded = False
         self.stop_marker = -1
         self.perf_test = False
@@ -161,6 +159,10 @@ class VideoManager():
         self.r_frame_q = [] 
         self.found_faces = []
         self.image = Compat.imread_unicode(file)
+        if self.image is None:
+            print('[Rope-龙] 无法读取图片:', file)
+            self.is_image_loaded = False
+            return
         self.image = cv2.cvtColor(self.image, cv2.COLOR_BGR2RGB)
         temp = [self.image, False]
         self.frame_q.append(temp)
@@ -274,20 +276,29 @@ class VideoManager():
                         '-sync',  'audio',
                         self.video_file]
 
-                self.audio_sp = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-
-                while True:
-
-
-                    timestr = self.audio_sp.stdout.readline().split()[0]
-                    if timestr != "nan":
-                        sought_time = float(timestr)
+                try:
+                    self.audio_sp = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                except Exception as e:
+                    print('[Rope-龙] 音频预览启动失败（不影响画面）:', repr(e))
+                    self.audio_sp = []
+                else:
+                    deadline = time.time() + 3.0
+                    while time.time() < deadline:
+                        line = self.audio_sp.stdout.readline()
+                        if not line:
+                            break
+                        parts = line.split()
+                        if not parts:
+                            continue
+                        try:
+                            sought_time = float(parts[0])
+                        except ValueError:
+                            continue
                         if sought_time >= 0:
                             self.current_frame = int(self.fps * sought_time)
                             self.capture.set(cv2.CAP_PROP_POS_FRAMES, self.current_frame)
                             break
-                    time.sleep(0.01)
 
 
                 
@@ -301,8 +312,12 @@ class VideoManager():
             if index != -1:
                 self.current_frame = min_frame-1   
             
-            if self.control['AudioButton']:    
-                self.audio_sp.terminate()
+            if self.control['AudioButton'] and self.audio_sp:
+                try:
+                    self.audio_sp.terminate()
+                except Exception:
+                    pass
+                self.audio_sp = []
 
             torch.cuda.empty_cache()
                 
@@ -313,8 +328,12 @@ class VideoManager():
             if index != -1:
                 self.current_frame = min_frame-1   
             
-            if self.control['AudioButton']:    
-                self.audio_sp.terminate()
+            if self.control['AudioButton'] and self.audio_sp:
+                try:
+                    self.audio_sp.terminate()
+                except Exception:
+                    pass
+                self.audio_sp = []
 
             torch.cuda.empty_cache()
 
@@ -363,8 +382,6 @@ class VideoManager():
                 self.sp = cv2.VideoWriter(self.temp_file,  cv2.VideoWriter_fourcc(*'mp4v') , self.fps, size) 
       
     def process(self):
-        process_qs_len = range(len(self.process_qs))
-
         if self.play == True and self.is_video_loaded == True:
             for item in self.process_qs:
                 if item['Status'] == 'clear' and self.current_frame < self.video_frame_total:
@@ -451,7 +468,13 @@ class VideoManager():
                         
                         four = subprocess.run(args,
                                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-                        os.remove(self.temp_file)
+                        if four.returncode != 0:
+                            print('[Rope-龙] 音轨合成失败（返回码 %s），保留无声视频' % four.returncode)
+                        try:
+                            if os.path.exists(self.temp_file):
+                                os.remove(self.temp_file)
+                        except Exception as e:
+                            print('[Rope-龙] 临时文件清理失败:', repr(e))
 
                         timef= time.time() - self.timer 
                         self.record = False
@@ -502,9 +525,10 @@ class VideoManager():
             temp=[]
             for i in range(len(self.markers)):
                 temp.append(self.markers[i]['frame'])
-            idx = bisect.bisect(temp, frame_number)
-            
-            parameters = self.markers[idx-1]['parameters'].copy()
+            idx = bisect.bisect(temp, frame_number) - 1
+            if idx < 0:
+                idx = 0
+            parameters = self.markers[idx]['parameters'].copy()
         
         img = torch.from_numpy(target_image.astype('uint8')).to('cuda')
         img = img.permute(2,0,1)

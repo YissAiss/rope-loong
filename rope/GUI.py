@@ -1,7 +1,7 @@
 import os
 import cv2
 import tkinter as tk
-from tkinter import filedialog, font
+from tkinter import filedialog
 import numpy as np
 from PIL import Image, ImageTk
 import json
@@ -13,7 +13,6 @@ import torchvision
 
 torchvision.disable_beta_transforms_warning()
 import mimetypes
-from random import random
 
 
 import rope.GUIElements as GE
@@ -21,10 +20,6 @@ import rope.Compat as Compat
 import rope.Styles as style
 from rope import Theme
 
-from skimage import transform as trans
-from torchvision.transforms import v2
-
-import inspect
 
 class GUI(tk.Tk):
     def __init__(self, models):
@@ -46,6 +41,7 @@ class GUI(tk.Tk):
         self.video_loaded = False
         self.image_loaded = False
         self.image_file_name = []
+        self.media_file_name = []
         self.stop_marker = []
         self.stop_image = []
         self.stop_marker_icon = []
@@ -726,9 +722,9 @@ class GUI(tk.Tk):
     def initialize_gui( self ):
         json_object = {}
         try:
-            data_json_file = open("data.json", "r")
+            data_json_file = open(Compat.app_path("data.json"), "r")
         except:
-            with open("data.json", "w") as outfile:
+            with open(Compat.app_path("data.json"), "w") as outfile:
                 json.dump(self.json_dict, outfile)
         else:
             json_object = json.load(data_json_file)
@@ -820,13 +816,13 @@ class GUI(tk.Tk):
 
         if json_object.get('geom_dpi_aware') is None:
             try:
-                with open("data.json", "w") as outfile:
+                with open(Compat.app_path("data.json"), "w") as outfile:
                     json.dump(self.json_dict, outfile)
             except Exception:
                 pass
 
         try:
-            parameters_json_file = open("saved_parameters.json", "r")
+            parameters_json_file = open(Compat.app_path("saved_parameters.json"), "r")
         except:
             pass
         else:
@@ -881,42 +877,58 @@ class GUI(tk.Tk):
         self.widget['StartButton'].enable_button()
 
 
-    def select_video_path(self):
-        temp = self.json_dict["source videos"]
-        self.json_dict["source videos"] = filedialog.askdirectory(title="选择目标视频文件夹", initialdir=temp)
+    def _pick_folder(self, title, current):
+        try:
+            chosen = filedialog.askdirectory(title=title, initialdir=current)
+        except Exception:
+            return None
+        if not chosen:
+            return None
+        return os.path.normpath(chosen)
 
-        path = self.create_path_string(self.json_dict["source videos"], 28)
+    def _save_data_json(self):
+        try:
+            with open(Compat.app_path("data.json"), "w") as outfile:
+                json.dump(self.json_dict, outfile)
+        except Exception as e:
+            print('[Rope-龙] 保存 data.json 失败:', repr(e))
+
+    def select_video_path(self):
+        chosen = self._pick_folder("选择目标视频文件夹", self.json_dict["source videos"])
+        if not chosen:
+            return
+        self.json_dict["source videos"] = chosen
+
+        path = self.create_path_string(chosen, 28)
         self.input_videos_text.configure(text=path)
 
-        with open("data.json", "w") as outfile:
-            json.dump(self.json_dict, outfile)
-            outfile.close()
+        self._save_data_json()
         self.widget['VideoFolderButton'].set(False, request_frame=False)
         self.populate_target_videos()
 
     def select_save_video_path(self):
-        temp = self.json_dict["saved videos"]
-        self.json_dict["saved videos"] = filedialog.askdirectory(title="选择换脸后的视频输出文件夹", initialdir=temp)
+        chosen = self._pick_folder("选择换脸后的视频输出文件夹", self.json_dict["saved videos"])
+        if not chosen:
+            return
+        self.json_dict["saved videos"] = chosen
 
-        path = self.create_path_string(self.json_dict["saved videos"], 28)
+        path = self.create_path_string(chosen, 28)
         self.output_videos_text.configure(text=path)
 
-        with open("data.json", "w") as outfile:
-            json.dump(self.json_dict, outfile)
-            outfile.close()
+        self._save_data_json()
         self.widget['OutputFolderButton'].set(False, request_frame=False)
-        self.add_action("saved_video_path",self.json_dict["saved videos"])
+        self.add_action("saved_video_path", chosen)
 
     def select_faces_path(self):
-        temp = self.json_dict["source faces"]
-        self.json_dict["source faces"] = filedialog.askdirectory(title="选择源人脸图片文件夹", initialdir=temp)
+        chosen = self._pick_folder("选择源人脸图片文件夹", self.json_dict["source faces"])
+        if not chosen:
+            return
+        self.json_dict["source faces"] = chosen
 
-        path = self.create_path_string(self.json_dict["source faces"], 28)
+        path = self.create_path_string(chosen, 28)
         self.input_faces_text.configure(text=path)
 
-        with open("data.json", "w") as outfile:
-            json.dump(self.json_dict, outfile)
-            outfile.close()
+        self._save_data_json()
         self.widget['FacesFolderButton'].set(False, request_frame=False)
         self.load_input_faces()
 
@@ -927,7 +939,7 @@ class GUI(tk.Tk):
 
         try:
             temp0 = []
-            with open("merged_embeddings.txt", "r") as embedfile:
+            with open(Compat.app_path("merged_embeddings.txt"), "r") as embedfile:
                 temp = embedfile.read().splitlines()
 
                 for i in range(0, len(temp), 513):
@@ -1249,6 +1261,9 @@ class GUI(tk.Tk):
 
     def auto_swap(self):
             self.find_faces()
+            if not self.target_faces:
+                print('[Rope-龙] 当前画面未检测到人脸，自动换脸已跳过')
+                return
             self.target_faces[0]["ButtonState"] = True
             self.target_faces[0]["TKButton"].config(style.media_button_on_3)
 
@@ -1368,7 +1383,7 @@ class GUI(tk.Tk):
                 win_geom = [int(strings) for strings in win_geom]
                 self.json_dict['dock_win_geom'] = win_geom
                 self.json_dict['geom_dpi_aware'] = True
-                with open("data.json", "w") as outfile:
+                with open(Compat.app_path("data.json"), "w") as outfile:
                     json.dump(self.json_dict, outfile)
 
 
@@ -1511,7 +1526,7 @@ class GUI(tk.Tk):
                     ave_embedding = tface['AssignedEmbedding']
 
             if text != "":
-                with open("merged_embeddings.txt", "a") as embedfile:
+                with open(Compat.app_path("merged_embeddings.txt"), "a") as embedfile:
                     identifier = "Name: "+text
                     embedfile.write("%s\n" % identifier)
                     for number in ave_embedding:
@@ -1526,26 +1541,34 @@ class GUI(tk.Tk):
 
     def delete_merged_embedding(self):
 
-        sel = []
+        sel = -1
         for j in range(len(self.source_faces)):
             if self.source_faces[j]["ButtonState"]:
                 sel = j
                 break
 
-        temp0 = []
-        if os.path.exists("merged_embeddings.txt"):
+        if sel < 0:
+            print('[Rope-龙] 请先选中要删除的人脸')
+            return
 
-            with open("merged_embeddings.txt", "r") as embedfile:
+        if sel >= self.shift_i_len:
+            print('[Rope-龙] 只能删除已保存的 embedding，图片人脸请直接删文件')
+            return
+
+        temp0 = []
+        if os.path.exists(Compat.app_path("merged_embeddings.txt")):
+
+            with open(Compat.app_path("merged_embeddings.txt"), "r") as embedfile:
                 temp = embedfile.read().splitlines()
 
                 for i in range(0, len(temp), 513):
                     to = [temp[i], np.array(temp[i+1:i+513], dtype='float32')]
                     temp0.append(to)
 
-        if j < len(temp0):
-            temp0.pop(j)
+        if sel < len(temp0):
+            temp0.pop(sel)
 
-            with open("merged_embeddings.txt", "w") as embedfile:
+            with open(Compat.app_path("merged_embeddings.txt"), "w") as embedfile:
                 for line in temp0:
                     embedfile.write("%s\n" % line[0])
                     for i in range(512):
@@ -1713,7 +1736,15 @@ class GUI(tk.Tk):
 
 
     def save_image(self):
-        filename =  self.media_file_name[0]+"_"+str(time.time())[:10]
+        if not self.media_file_name:
+            print('[Rope-龙] 还没有载入媒体，无法保存')
+            return
+
+        if not self.json_dict["saved videos"]:
+            print('[Rope-龙] 请先设置输出文件夹')
+            return
+
+        filename = self.media_file_name[0]+"_"+str(time.time())[:10]
         filename = os.path.join(self.json_dict["saved videos"], filename)
         cv2.imwrite(filename+'.png', cv2.cvtColor(self.video_image, cv2.COLOR_BGR2RGB))
         print('Image saved as:', filename+'.png')
@@ -1757,20 +1788,34 @@ class GUI(tk.Tk):
 
     def parameter_io(self, task):
         if task=='save':
-            with open("saved_parameters.json", "w") as save_file:
-                json.dump(self.parameters, save_file)
+            try:
+                with open(Compat.app_path("saved_parameters.json"), "w") as save_file:
+                    json.dump(self.parameters, save_file)
+            except Exception as e:
+                print('[Rope-龙] 保存参数失败:', repr(e))
 
         elif task=='load':
             try:
-                load_file = open("saved_parameters.json", "r")
+                load_file = open(Compat.app_path("saved_parameters.json"), "r")
             except FileNotFoundError:
                 print('No save file created yet!')
             else:
-                self.parameters = json.load(load_file)
+                try:
+                    loaded = json.load(load_file)
+                except Exception as e:
+                    print('[Rope-龙] 参数文件损坏，已忽略:', repr(e))
+                    loaded = {}
                 load_file.close()
 
-                for key, value in self.parameters.items():
-                    self.widget[key].set(value, request_frame=False)
+                for key, value in loaded.items():
+                    widget = self.widget.get(key)
+                    if widget is None:
+                        continue
+                    self.parameters[key] = value
+                    try:
+                        widget.set(value, request_frame=False)
+                    except Exception:
+                        pass
 
             self.add_action('parameters', self.parameters)
             self.add_action('control', self.control)

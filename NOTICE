@@ -12,7 +12,19 @@ GNU General Public License v3.0. Original copyright belongs to the Rope-Opal aut
 
 原项目 / Upstream
 -----------------
-Rope-Opal（已停止维护 / discontinued）
+Hillobar/Rope
+  分支 / branch: Opal
+  标签 / tag:    Opal（即 Rope-Opal-03a，2024-02-27 最后更新）
+  地址 / url:    https://github.com/Hillobar/Rope/tree/Opal
+
+本项目以 **Opal 分支**的代码为基线（fork），不是从零重写。
+上游 Opal 系列已停止维护；主仓库此后转向 `Rope-Bronze` 分支，
+本项目**未**跟进该分支的重构，改动范围见下方清单。
+
+This project is forked from the **Opal** branch of Hillobar/Rope
+(tag `Opal`, a.k.a. Rope-Opal-03a, last updated 2024-02-27).
+The upstream Opal line is discontinued; the main repository later moved
+to the `Rope-Bronze` branch, which this project does **not** follow.
 
 本项目相对于上游的主要修改 / Principal changes since upstream
 --------------------------------------------------------------

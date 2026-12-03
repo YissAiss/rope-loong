@@ -1,5 +1,4 @@
 import tkinter as tk
-from tkinter import font
 from PIL import Image, ImageTk
 
 from  rope.Dicts import DEFAULT_DATA, mode_display
@@ -109,7 +108,6 @@ class Scrollbar_y():
         handle_y1 = self.scrollbar_canvas.coords(self.middle_of_handle)[1]
         handle_y2 = self.scrollbar_canvas.coords(self.middle_of_handle)[3]
         handle_center = (handle_y2-handle_y1)/2 + handle_y1
-        handle_length = handle_y2-handle_y1    
 
         if event.type == '38':
             delta = -int(event.delta/20.0)

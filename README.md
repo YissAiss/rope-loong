@@ -4,7 +4,9 @@
 
 **本地离线运行的 AI 视频 / 图片换脸工具**，Windows 桌面程序，全部计算在本机显卡完成，不联网、不上传素材。
 
-基于已停止维护的开源项目 **Rope-Opal** 修改而来，按 GNU GPL v3.0 发布。改动清单见 [NOTICE](NOTICE)。
+> **来源分支**：本仓库基于 [`Hillobar/Rope`](https://github.com/Hillobar/Rope) 的 **`Opal` 分支**（tag `Opal`，即 Rope-Opal-03a，2024-02-27 最后一次更新）开发，是 Opal 分支的中文强化分支，**不是**从零重写，也**不是**上游后来转向的 `Rope-Bronze` 分支。上游 Opal 已停更，本项目在原代码基线上继续维护。
+>
+> 按 GNU GPL v3.0 发布，改动清单见 [NOTICE](NOTICE)，逐条更新记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 > 本仓库**不包含模型权重**（约 4.5GB，且授权条款各异）。开始前请先读 [MODELS.md](MODELS.md)。
 
@@ -104,7 +106,7 @@ env\python.exe scripts\check_env.py --md5
 
 ### 5. 启动
 
-双击 **`Rope-龙.exe`**，或命令行：
+双击 **`rope-loong.exe`**，或命令行：
 
 ```cmd
 env\pythonw.exe Rope.py
@@ -132,12 +134,13 @@ env\pythonw.exe Rope.py
 
 ```
 Rope-龙/
-├─ Rope-龙.exe            启动器（PyInstaller 打包）
+├─ rope-loong.exe         启动器（PyInstaller 打包）
 ├─ Rope.py                程序入口
 ├─ launcher.py            启动器源码
 ├─ setup.bat              一键安装依赖
 ├─ requirements.txt
 ├─ MODELS.md              模型清单与校验值
+├─ CHANGELOG.md           相对上游的逐条更新记录
 ├─ NOTICE                 上游关系与改动声明
 ├─ rope/
 │  ├─ GUI.py              主界面与布局
@@ -161,7 +164,7 @@ Rope-龙/
 ## 常见问题
 
 **双击 exe 没反应，或闪一下就消失**
-`Rope-龙.exe` 只是个启动器，它去找 `env\python.exe` 跑 `Rope.py`。缺环境会弹错误框并写 `launcher.log`。先看这个日志，再跑 `setup.bat`。
+`rope-loong.exe` 只是个启动器，它去找 `env\python.exe` 跑 `Rope.py`。缺环境会弹错误框并写 `launcher.log`。先看这个日志，再跑 `setup.bat`。
 
 **右上角 VRAM 条一直是空的 / 显示 0**
 说明没拿到显卡信息。跑 `scripts\check_env.py` 看 CUDA 是否可用。
@@ -180,11 +183,17 @@ Rope-龙/
 
 ## 与上游的关系
 
-本项目是 [Rope-Opal](NOTICE) 的修改版，不是从零重写。原始版权归上游作者，本项目同样以 GPL-3.0 发布。
+本项目 fork 自 [`Hillobar/Rope`](https://github.com/Hillobar/Rope) 的 **`Opal` 分支**（tag `Opal`，Rope-Opal-03a，2024-02-27 最后更新），不是从零重写。原始版权归上游作者，本项目同样以 GPL-3.0 发布。
 
-主要改动：全量汉化与字体重做、DPI 感知、模型扩充到 8 个并按 FaceFusion 参考实现逐位对齐预处理、修复多处显存泄漏与清理路径缺陷、参数面板重排、模型选择改为平铺点选、移除全部代码注释。
+上游的 Opal 系列已于 2024 年停止维护，主仓库随后转向 `Rope-Bronze` 分支（新的 UI、TensorRT、512 批处理）。本项目**没有**跟进那次重构，而是留在 Opal 的代码基线上，专注解决「在 2026 年的新显卡和新系统上稳定运行」这件事：
 
-详细清单见 [NOTICE](NOTICE)，逐轮修复记录见 `修复说明.md`。
+- 依赖升级到 torch 2.7.1+cu128 / onnxruntime-gpu 1.22.0，原生支持 RTX 50 系
+- 换脸模型从 1 个扩充到 8 个，预处理按 FaceFusion 参考实现逐位对齐
+- 全量汉化、Per-Monitor V2 DPI 感知、参数面板重排、模型选择改为平铺点选
+- 修复多处显存泄漏与清理路径缺陷，消除控制台黑窗
+- 移除全部代码注释
+
+逐条记录见 [CHANGELOG.md](CHANGELOG.md)，GPL 要求的修改声明见 [NOTICE](NOTICE)。
 
 ## 免责声明
 
@@ -221,7 +230,7 @@ Rope-龙/
 ```cmd
 setup.bat                    :: create venv and install dependencies
 env\python.exe scripts\check_env.py   :: verify CUDA and models
-Rope-龙.exe                  :: launch
+rope-loong.exe                  :: launch
 ```
 
 Model weights are **not** included — see [MODELS.md](MODELS.md) for the file list, MD5 checksums and licensing notes.

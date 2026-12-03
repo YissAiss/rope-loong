@@ -16,6 +16,16 @@ _cached_providers = None
 _cached_options = None
 _cached_device = None
 
+APP_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def app_path(*parts):
+    return os.path.join(APP_ROOT, *parts)
+
+
+def model_path(filename):
+    return os.path.join(APP_ROOT, "models", filename)
+
 
 def _has_cuda_runtime():
     if torch is None:
@@ -43,7 +53,6 @@ def _cuda_provider_usable():
 
 
 def _make_probe_model():
-    import onnx
     from onnx import helper, TensorProto
 
     node = helper.make_node("Add", ["a", "b"], ["c"])
@@ -311,11 +320,10 @@ def available_swappers():
         info = SWAPPER_MODELS.get(name)
         if not info:
             continue
-        path = os.path.join(".", "models", info["file"])
-        if not os.path.isfile(path):
+        if not os.path.isfile(model_path(info["file"])):
             continue
         converter = info.get("converter")
-        if converter and not os.path.isfile(os.path.join(".", "models", converter)):
+        if converter and not os.path.isfile(model_path(converter)):
             continue
         result.append(name)
     return result

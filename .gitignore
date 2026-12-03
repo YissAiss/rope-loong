@@ -29,7 +29,7 @@ __pycache__/
 /dist/
 /_build/
 *.spec
-/Rope-龙.exe
+/rope-loong.exe
 
 # 编辑器与系统
 .vscode/
@@ -37,3 +37,6 @@ __pycache__/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# 本机开发记录（含本地路径，不随仓库发布）
+/DEV_NOTES.md

@@ -1,10 +1,9 @@
-import time
 import torch
-from torchvision import transforms
 
 import rope.GUI as GUI
 import rope.VideoManager as VM
 import rope.Models as Models
+import rope.Compat as Compat
 from rope.external.clipseg import CLIPDensePredT
 
 resize_delay = 1
@@ -140,10 +139,11 @@ def coordinator():
 def load_clip_model():
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     clip_session = CLIPDensePredT(version='ViT-B/16', reduce_dim=64, complex_trans_conv=True)
-    clip_session.eval();
-    clip_session.load_state_dict(torch.load('./models/rd64-uni-refined.pth'), strict=False) 
-    clip_session.to(device)    
-    return clip_session 
+    clip_session.eval()
+    state = torch.load(Compat.model_path('rd64-uni-refined.pth'), map_location='cpu')
+    clip_session.load_state_dict(state, strict=False)
+    clip_session.to(device)
+    return clip_session
 
 
     
