@@ -4,27 +4,32 @@ NOTICE
 Rope-龙 (Rope-loong)
 Copyright (C) 2026 Rope-龙 contributors
 
-本项目是 **Rope-Opal**（一个已停止维护的开源换脸工具）的修改版，
-依据 GNU General Public License v3.0 发布。原始版权归 Rope-Opal 作者所有。
+本项目是 **Rope-Pearl**（[Hillobar/Rope](https://github.com/Hillobar/Rope) 的 Tk 界面版本，2024-05 后停止维护）的修改版，
+依据 GNU General Public License v3.0 发布。原始版权归上游作者所有。
 
-This project is a modified version of **Rope-Opal**, distributed under the
-GNU General Public License v3.0. Original copyright belongs to the Rope-Opal authors.
+This project is a modified version of **Rope-Pearl** (the Tk-GUI line of
+Hillobar/Rope, discontinued after 2024-05), distributed under the
+GNU General Public License v3.0. Original copyright belongs to the upstream authors.
 
 原项目 / Upstream
 -----------------
 Hillobar/Rope
-  分支 / branch: Opal
-  标签 / tag:    Opal（即 Rope-Opal-03a，2024-02-27 最后更新）
-  地址 / url:    https://github.com/Hillobar/Rope/tree/Opal
+  分支 / branch: main（Tk 界面版本的代码所在分支，2024-05-27 最后一次提交）
+  标签 / tag:    Pearl（即 Rope-Pearl-00，2024-05-27）
+  地址 / url:    https://github.com/Hillobar/Rope/tree/Pearl
 
-本项目以 **Opal 分支**的代码为基线（fork），不是从零重写。
-上游 Opal 系列已停止维护；主仓库此后转向 `Rope-Bronze` 分支，
-本项目**未**跟进该分支的重构，改动范围见下方清单。
+本项目以 **Pearl 标签**的代码为基线（fork），不是从零重写。
+上游的 Opal → Pearl 这条 Tk 线已停止更新。2026-07-11 上游把默认分支切换为
+`Rope-Bronze`——一套基于 Qt（PySide6）的完全重写，含 TensorRT 引擎、PyAV/NVDEC
+播放器与 OpenGL 零拷贝预览，`main` 分支的旧代码已删除。该分支与本项目**没有
+共同代码**，双方的补丁无法互相移植；本项目**未**跟进该重构。
 
-This project is forked from the **Opal** branch of Hillobar/Rope
-(tag `Opal`, a.k.a. Rope-Opal-03a, last updated 2024-02-27).
-The upstream Opal line is discontinued; the main repository later moved
-to the `Rope-Bronze` branch, which this project does **not** follow.
+This project is forked from the **Pearl** tag of Hillobar/Rope
+(Rope-Pearl-00, last updated 2024-05-27), the final release of the Tk-GUI line.
+On 2026-07-11 upstream switched its default branch to `Rope-Bronze`, an
+independent Qt (PySide6) rewrite with TensorRT engines, a PyAV/NVDEC player and
+OpenGL zero-copy preview; the old code was deleted from `main`. The two
+codebases share **no** code, so patches cannot be ported between them.
 
 本项目相对于上游的主要修改 / Principal changes since upstream
 --------------------------------------------------------------

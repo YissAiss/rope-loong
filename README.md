@@ -4,7 +4,7 @@
 
 **本地离线运行的 AI 视频 / 图片换脸工具**，Windows 桌面程序，全部计算在本机显卡完成，不联网、不上传素材。
 
-> **来源分支**：本仓库基于 [`Hillobar/Rope`](https://github.com/Hillobar/Rope) 的 **`Opal` 分支**（tag `Opal`，即 Rope-Opal-03a，2024-02-27 最后一次更新）开发，是 Opal 分支的中文强化分支，**不是**从零重写，也**不是**上游后来转向的 `Rope-Bronze` 分支。上游 Opal 已停更，本项目在原代码基线上继续维护。
+> **代码基线**：本仓库基于 [`Hillobar/Rope`](https://github.com/Hillobar/Rope) 的 **`Pearl` 标签**（Rope-Pearl-00，2024-05-27，上游 Tk 界面版本的最后一版）开发，**不是**从零重写，也**不是**上游 2026-07 转向的 Qt 重写版 `Rope-Bronze`。上游的 Opal → Pearl 这条 Tk 线在 2024-05 之后停更，本项目在该基线上继续维护。
 >
 > 按 GNU GPL v3.0 发布，改动清单见 [NOTICE](NOTICE)，逐条更新记录见 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -183,9 +183,9 @@ Rope-龙/
 
 ## 与上游的关系
 
-本项目 fork 自 [`Hillobar/Rope`](https://github.com/Hillobar/Rope) 的 **`Opal` 分支**（tag `Opal`，Rope-Opal-03a，2024-02-27 最后更新），不是从零重写。原始版权归上游作者，本项目同样以 GPL-3.0 发布。
+本项目 fork 自 [`Hillobar/Rope`](https://github.com/Hillobar/Rope) 的 **`Pearl` 标签**（Rope-Pearl-00，2024-05-27），不是从零重写。原始版权归上游作者，本项目同样以 GPL-3.0 发布。
 
-上游的 Opal 系列已于 2024 年停止维护，主仓库随后转向 `Rope-Bronze` 分支（新的 UI、TensorRT、512 批处理）。本项目**没有**跟进那次重构，而是留在 Opal 的代码基线上，专注解决「在 2026 年的新显卡和新系统上稳定运行」这件事：
+上游的 Tk 界面版本（`Opal` → `Pearl`）在 2024-05 之后停止更新。2026-07-11，上游把默认分支切到 `Rope-Bronze`，那是一套**基于 Qt 的完全重写**（PySide6 + TensorRT 引擎 + PyAV/NVDEC 播放器 + OpenGL 零拷贝预览），`main` 分支的旧代码已被删除，与本项目**没有共同代码**，补丁无法互相移植。本项目留在 Pearl 的 Tk 基线上，专注解决「在 2026 年的新显卡和新系统上稳定运行」这件事：
 
 - 依赖升级到 torch 2.7.1+cu128 / onnxruntime-gpu 1.22.0，原生支持 RTX 50 系
 - 换脸模型从 1 个扩充到 8 个，预处理按 FaceFusion 参考实现逐位对齐
@@ -216,7 +216,7 @@ Rope-龙/
 
 ## English
 
-**Rope-loong** is a local, offline AI face-swap tool for Windows, built on the discontinued open-source project **Rope-Opal** and released under GPL-3.0.
+**Rope-loong** is a local, offline AI face-swap tool for Windows, built on **Rope-Pearl** (tag `Pearl`, 2024-05-27, the last Tk-GUI release of [Hillobar/Rope](https://github.com/Hillobar/Rope)) and released under GPL-3.0.
 
 - 8 swapper models, 4 face restorers, CLIP-based text masking
 - Video (with audio preserved) and image processing
@@ -235,6 +235,6 @@ rope-loong.exe                  :: launch
 
 Model weights are **not** included — see [MODELS.md](MODELS.md) for the file list, MD5 checksums and licensing notes.
 
-This project is a derivative work of Rope-Opal. See [NOTICE](NOTICE) for the full list of changes.
+This project is a derivative work of Rope-Pearl. Upstream's 2026-07 `Rope-Bronze` branch is an independent Qt rewrite with no shared code, so patches cannot be ported between the two. See [NOTICE](NOTICE) for the full list of changes.
 
 **Disclaimer:** For research and personal creative use only. Do not use it to create or distribute non-consensual or defamatory content. You are solely responsible for how you use this software.
