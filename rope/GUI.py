@@ -457,6 +457,8 @@ class GUI(tk.Tk):
         self.widget['OccluderSwitch'] = GE.Switch2(self.layer['parameters_frame'], 'OccluderSwitch', '遮挡', 3, self.update_data,'parameter', 398, 20, 1, row)
         row += switch_delta
         self.widget['OccluderSlider'] = GE.Slider2(self.layer['parameters_frame'], 'OccluderSlider', '大小', 3, self.update_data,'parameter', 398, 20, 1, row, 0.62)
+        row += row_delta
+        self.widget['XSegSwitch'] = GE.Switch2(self.layer['parameters_frame'], 'XSegSwitch', 'XSeg 遮罩', 3, self.update_data,'parameter', 398, 20, 1, row)
         row += top_border_delta
         self.static_widget['10'] = GE.Separator_x(self.layer['parameters_frame'], 0, row)
         row += bottom_border_delta
@@ -484,6 +486,10 @@ class GUI(tk.Tk):
         self.static_widget['13'] = GE.Separator_x(self.layer['parameters_frame'], 0, row)
         row += bottom_border_delta
 
+        self.widget['ColorTransferSwitch'] = GE.Switch2(self.layer['parameters_frame'], 'ColorTransferSwitch', '色彩匹配', 3, self.update_data,'parameter', 398, 20, 1, row)
+        row += switch_delta
+        self.widget['ColorTransferSlider'] = GE.Slider2(self.layer['parameters_frame'], 'ColorTransferSlider', '匹配强度', 3, self.update_data,'parameter', 398, 20, 1, row, 0.62)
+        row += row_delta
         self.widget['ColorSwitch'] = GE.Switch2(self.layer['parameters_frame'], 'ColorSwitch', '颜色调整', 3, self.update_data,'parameter', 398, 20, 1, row)
         row += switch_delta
         self.widget['ColorRedSlider'] = GE.Slider2(self.layer['parameters_frame'], 'ColorRedSlider', '红', 3, self.update_data,'parameter', 398, 20, 1, row, 0.62)
@@ -558,7 +564,7 @@ class GUI(tk.Tk):
 
 
 
-        self.status_left_label = tk.Label(bottom_frame, style.status_bar, text=" Rope-龙 · 本地离线运行")
+        self.status_left_label = tk.Label(bottom_frame, style.status_bar, text=" Rope-龙 v" + Compat.APP_VERSION + " · 本地离线运行")
         self.status_left_label.grid(row=0, column=0, sticky='NEWS')
 
         self.status_label = tk.Label(bottom_frame, style.status_bar, text="", anchor='e')
@@ -1752,6 +1758,7 @@ class GUI(tk.Tk):
     def clear_mem(self):
         self.widget['RestorerSwitch'].set(False)
         self.widget['OccluderSwitch'].set(False)
+        self.widget['XSegSwitch'].set(False)
         self.widget['FaceParserSwitch'].set(False)
         self.widget['CLIPSwitch'].set(False)
         self.widget['SwapFacesButton'].set(False)

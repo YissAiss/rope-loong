@@ -40,7 +40,7 @@ codebases share **no** code, so patches cannot be ported between them.
    - 启用 Per-Monitor V2 DPI 感知，修复 2560×1440 下文字模糊
    - 参数面板重排，行距统一为 26px
    - 换脸模型由 ttk.Combobox 改为平铺点选（原下拉列表在自绘面板中失效）
-   - 主图与图标重绘，软件更名为 Rope-龙 / Rope-loong
+   - 软件更名为 Rope-龙 / Rope-loong
 
 2. 模型 / Models
    - 删除 blendswap_256
@@ -58,7 +58,6 @@ codebases share **no** code, so patches cannot be ported between them.
    - 修复 DPI 感知开启后历史窗口几何被按错误单位解释（窗口缩小、面板被裁）
    - 修复最大化状态在重启后丢失
    - 修复 GUI 程序调用 nvidia-smi / ffmpeg / ffplay 时反复弹出控制台黑窗
-   - 移除全部代码注释与 docstring
 
 4. 工程 / Engineering
    - 依赖升级至 torch 2.7.1+cu128 / onnxruntime-gpu 1.22.0，支持 RTX 50 系列

@@ -2,6 +2,19 @@
 
 本项目**不包含任何模型权重**。`models/` 目录下的文件需要你自行获取并放入。
 
+## 一键下载
+
+双击 **`download_models.bat`**，脚本会从上游公开的模型仓库下载下列文件到 `models/`，逐个校验 MD5，已存在的自动跳过，支持断点续传：
+
+```cmd
+download_models.bat                  :: 下载全部
+download_models.bat --minimal        :: 只下最少可用的 3 个
+download_models.bat --only ghost_1_256.onnx,crossface_ghost.onnx
+download_models.bat --list           :: 只看清单，不下载
+```
+
+合计约 4.2GB。`codeformer_fp16.onnx`、`occluder.onnx`、`faceparser_fp16.onnx`、`res50.onnx` 这四个没有公开直链，脚本会提示，需要按下方表格自行获取。
+
 ## 为什么不分发
 
 1. 全部模型合计约 **4.5GB**，其中 13 个文件超过 GitHub 的 100MB 单文件上限。
@@ -15,7 +28,6 @@
 | 文件 | 用途 | 大小 | MD5 |
 |---|---|---|---|
 | `det_10g.onnx` | RetinaFace 人脸检测（默认检测器） | 16.1 MB | `4c10eef5c9e168357a16fdd580fa8371` |
-| `2d106det.onnx` | 106 点人脸关键点 | 4.8 MB | `a3613ef9eb3662b4ef88eb90db1fcf26` |
 | `w600k_r50.onnx` | ArcFace 人脸识别 / 特征提取 | 166.3 MB | `80248d427976241cbd1343889ed132b3` |
 | `inswapper_128.onnx` | 换脸模型（默认，身份保持最好） | 529.6 MB | `e58dc22d193b90bcd3230f4fbe945868` |
 
@@ -51,6 +63,7 @@
 | 文件 | 用途 | 大小 | MD5 |
 |---|---|---|---|
 | `occluder.onnx` | 遮挡遮罩 | 54.7 MB | `314d41b07556c6f91f4a5017f9e1d296` |
+| `xseg_3.onnx` | XSeg 遮罩（v1.0.1 新增，界面里叫「XSeg 遮罩」） | 67.1 MB | `70a6e0b1560dc8326a50a6182bd18ff2` |
 | `faceparser_fp16.onnx` | 面部解析遮罩 | 25.4 MB | `0611e9fad85f94405872ca0b970e5eb0` |
 | `rd64-uni-refined.pth` | CLIPSeg 权重，用于「文本遮罩」 | 4.5 MB | `9f4cc8f00d58b000c31d00f2eacaa1cc` |
 
@@ -67,6 +80,7 @@
 | 文件 | 说明 | 大小 |
 |---|---|---|
 | `79999_iter.pth` | 上游遗留的 BiSeNet 面部解析权重，代码中已无引用 | 50.8 MB |
+| `2d106det.onnx` | 上游 106 点关键点模型，v1.0.1 起代码中已无引用 | 4.8 MB |
 | `epoch_16_best.ckpt` | 上游遗留检查点，代码中已无引用 | 54.8 MB |
 
 ## 来源与授权
@@ -79,6 +93,7 @@
 | `GPEN-BFR-*.onnx` | [yangxy/GPEN](https://github.com/yangxy/GPEN) | Apache-2.0 |
 | `codeformer_fp16.onnx` | [sczhou/CodeFormer](https://github.com/sczhou/CodeFormer) | **S-Lab License 1.0，非商业** |
 | `rd64-uni-refined.pth` | [timojl/clipseg](https://github.com/timojl/clipseg) | MIT |
+| `xseg_3.onnx` | [facefusion/facefusion-assets](https://github.com/facefusion/facefusion-assets)（源自 DeepFaceLab） | 见原始作者 |
 | 其余换脸 / 遮罩 / 转换器 | [facefusion/facefusion-assets](https://github.com/facefusion/facefusion-assets) | 见各模型原始作者 |
 
 > 上表按文件命名与来源仓库推断，**仅供参考**。不同权重的授权差异很大，

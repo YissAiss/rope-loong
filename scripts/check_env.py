@@ -7,7 +7,6 @@ MODEL_DIR = os.path.join(BASE, "models")
 
 REQUIRED = {
     "det_10g.onnx": (16923827, "4c10eef5c9e168357a16fdd580fa8371", "人脸检测"),
-    "2d106det.onnx": (5030888, "a3613ef9eb3662b4ef88eb90db1fcf26", "关键点"),
     "w600k_r50.onnx": (174383860, "80248d427976241cbd1343889ed132b3", "人脸识别"),
     "inswapper_128.onnx": (555303150, "e58dc22d193b90bcd3230f4fbe945868", "换脸（默认）"),
 }
@@ -34,6 +33,7 @@ RESTORERS = {
 
 MASK = {
     "occluder.onnx": (57308418, "314d41b07556c6f91f4a5017f9e1d296", "遮挡遮罩"),
+    "xseg_3.onnx": (70327709, "70a6e0b1560dc8326a50a6182bd18ff2", "XSeg 遮罩"),
     "faceparser_fp16.onnx": (26625371, "0611e9fad85f94405872ca0b970e5eb0", "面部解析"),
     "rd64-uni-refined.pth": (4720707, "9f4cc8f00d58b000c31d00f2eacaa1cc", "文本遮罩 CLIPSeg"),
 }

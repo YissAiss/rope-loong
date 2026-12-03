@@ -26,7 +26,8 @@
 
 - **8 种换脸模型**：inswapper、HyperSwap 1A/1B/1C、SimSwap、Ghost、HiFiFace、AlphaFace，按实测身份保持度排序，界面内一键切换
 - **4 种人脸修复**：GFPGAN 1.4、GPEN 256 / 512、CodeFormer，可与换脸串联
-- **遮罩系统**：文本遮罩（CLIPSeg）、遮挡遮罩、面部解析遮罩
+- **遮罩系统**：文本遮罩（CLIPSeg）、XSeg 遮罩、遮挡遮罩、面部解析遮罩
+- **LAB 色彩匹配**：换脸结果自动对齐原图的肤色、色温与亮度分布，强度可调（v1.0.1 新增）
 - **视频与图片**：视频逐帧处理并保留音轨，图片批量处理
 - **中文界面**：全量汉化，微软雅黑，深色主题
 - **高 DPI 清晰**：Per-Monitor V2 DPI 感知，2K / 4K 下文字不发虚
@@ -89,11 +90,18 @@ env\python.exe -c "import onnxruntime; print(onnxruntime.get_available_providers
 
 ### 4. 下载模型
 
-按 [MODELS.md](MODELS.md) 的清单下载权重，放进 `models\` 目录。至少需要这 4 个才能换脸：
+**推荐：双击 `download_models.bat`**，自动下载 19 个文件到 `models\`，逐个校验 MD5，已存在的跳过，断点续传：
+
+```cmd
+download_models.bat              :: 全部（约 4.3GB）
+download_models.bat --minimal    :: 只下最少可用的 3 个
+download_models.bat --list       :: 只看清单
+```
+
+手动下载的话，按 [MODELS.md](MODELS.md) 的清单放进 `models\`。最少需要这 3 个才能换脸：
 
 ```
 det_10g.onnx
-2d106det.onnx
 w600k_r50.onnx
 inswapper_128.onnx
 ```
@@ -138,6 +146,7 @@ Rope-龙/
 ├─ Rope.py                程序入口
 ├─ launcher.py            启动器源码
 ├─ setup.bat              一键安装依赖
+├─ download_models.bat    一键下载模型
 ├─ requirements.txt
 ├─ MODELS.md              模型清单与校验值
 ├─ CHANGELOG.md           相对上游的逐条更新记录
@@ -155,7 +164,9 @@ Rope-龙/
 │  ├─ media/              主图与图标
 │  └─ external/           CLIPSeg 等第三方代码
 ├─ models/                模型权重（自行下载，不入库）
-├─ scripts/check_env.py   环境与模型自检
+├─ scripts/
+│  ├─ check_env.py        环境与模型自检
+│  └─ download_models.py  模型下载脚本
 ├─ docs/screenshots/
 ├─ inpic/  invideo/  out/ 素材与输出目录
 └─ _dev_tools/            开发期验证脚本
@@ -191,7 +202,6 @@ Rope-龙/
 - 换脸模型从 1 个扩充到 8 个，预处理按 FaceFusion 参考实现逐位对齐
 - 全量汉化、Per-Monitor V2 DPI 感知、参数面板重排、模型选择改为平铺点选
 - 修复多处显存泄漏与清理路径缺陷，消除控制台黑窗
-- 移除全部代码注释
 
 逐条记录见 [CHANGELOG.md](CHANGELOG.md)，GPL 要求的修改声明见 [NOTICE](NOTICE)。
 

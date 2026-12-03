@@ -45,6 +45,7 @@ class Models():
         self.codeformer_model = []
         
         self.occluder_model = []
+        self.xseg_model = []
         self.faceparser_model = []
         
         self.syncvec = torch.empty((1,1), dtype=torch.float32, device=self.device)
@@ -116,6 +117,7 @@ class Models():
         self.GPEN_512_model = []
         self.codeformer_model = []
         self.occluder_model = []
+        self.xseg_model = []
         self.faceparser_model = []
         self.swapper_sessions.clear()
         self.swapper_io.clear()
@@ -321,6 +323,18 @@ class Models():
 
         self.syncvec.cpu()         
         self.occluder_model.run_with_iobinding(io_binding)  
+
+
+    def run_xseg(self, image, output):
+        if not self.xseg_model:
+            self.xseg_model = self._make_session(Compat.model_path('xseg_3.onnx'))
+
+        io_binding = self.xseg_model.io_binding()
+        io_binding.bind_input(name='input', device_type='cuda', device_id=0, element_type=np.float32, shape=(1,256,256,3), buffer_ptr=image.data_ptr())
+        io_binding.bind_output(name='output', device_type='cuda', device_id=0, element_type=np.float32, shape=(1,256,256,1), buffer_ptr=output.data_ptr())
+
+        self.syncvec.cpu()
+        self.xseg_model.run_with_iobinding(io_binding)
 
 
     def run_faceparser(self, image, output):    

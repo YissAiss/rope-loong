@@ -730,6 +730,9 @@ class VideoManager():
 
 
         
+        if parameters.get('ColorTransferSwitch', False):
+            swap = self.apply_color_transfer(swap, original_face_512, parameters.get('ColorTransferSlider', 100) / 100.0)
+
         if parameters['ColorSwitch']:
             swap = torch.unsqueeze(swap,0)
             swap = v2.functional.adjust_gamma(swap, parameters['ColorGammaSlider'], 1.0)
@@ -775,6 +778,10 @@ class VideoManager():
             mask = t128(mask)  
             swap_mask = torch.mul(swap_mask, mask)
 
+
+        if parameters.get('XSegSwitch', False) and os.path.isfile(Compat.model_path('xseg_3.onnx')):
+            mask = self.func_w_test('xseg', self.apply_xseg, original_face_256)
+            swap_mask = torch.mul(swap_mask, t128(mask))
 
         if parameters["FaceParserSwitch"]:
             mask = self.apply_face_parser(swap, parameters["FaceParserSlider"], parameters['MouthParserSlider'])
@@ -891,6 +898,23 @@ class VideoManager():
         return outpred         
     
       
+    def apply_xseg(self, img):
+        img = torch.div(img, 255.0)
+        img = img.permute(1, 2, 0)
+        img = torch.unsqueeze(img, 0).contiguous()
+        outpred = torch.zeros((1, 256, 256, 1), dtype=torch.float32, device=device).contiguous()
+
+        self.models.run_xseg(img, outpred)
+
+        outpred = torch.clamp(outpred, 0, 1)
+        outpred = torch.squeeze(outpred).unsqueeze(0)
+        gauss = transforms.GaussianBlur(31, 5.0)
+        outpred = gauss(outpred)
+        outpred = torch.clamp(outpred, 0.5, 1.0)
+        outpred = torch.sub(outpred, 0.5)
+        outpred = torch.mul(outpred, 2.0)
+        return outpred
+
     def apply_CLIPs(self, img, CLIPText, CLIPAmount):
         clip_mask = np.ones((352, 352))
         img = img.permute(1,2,0)
@@ -1146,6 +1170,58 @@ class VideoManager():
     
 
     
+    def apply_color_transfer(self, swapped_face, original_face, strength):
+        if strength <= 0:
+            return swapped_face
+
+        white = torch.tensor([0.95047, 1.0, 1.08883], dtype=torch.float32, device=swapped_face.device)
+        rgb_to_xyz = torch.tensor([[0.4124564, 0.3575761, 0.1804375],
+                                   [0.2126729, 0.7151522, 0.0721750],
+                                   [0.0193339, 0.1191920, 0.9503041]], dtype=torch.float32, device=swapped_face.device)
+        xyz_to_rgb = torch.tensor([[3.2404542, -1.5371385, -0.4985314],
+                                   [-0.9692660, 1.8760108, 0.0415560],
+                                   [0.0556434, -0.2040259, 1.0572252]], dtype=torch.float32, device=swapped_face.device)
+        delta = 6.0 / 29.0
+
+        def to_lab(image):
+            rgb = image.permute(1, 2, 0).to(torch.float32) / 255.0
+            linear = torch.where(rgb > 0.04045, ((rgb + 0.055) / 1.055).pow(2.4), rgb / 12.92)
+            xyz = torch.matmul(linear, rgb_to_xyz.t()) / white
+            f = torch.where(xyz > delta ** 3, xyz.clamp_min(0.0).pow(1.0 / 3.0), xyz / (3.0 * delta ** 2) + 4.0 / 29.0)
+            lightness = 116.0 * f[..., 1] - 16.0
+            green_red = 500.0 * (f[..., 0] - f[..., 1])
+            blue_yellow = 200.0 * (f[..., 1] - f[..., 2])
+            return torch.stack((lightness, green_red, blue_yellow), dim=-1)
+
+        def to_rgb(lab):
+            fy = (lab[..., 0] + 16.0) / 116.0
+            fx = fy + lab[..., 1] / 500.0
+            fz = fy - lab[..., 2] / 200.0
+            f = torch.stack((fx, fy, fz), dim=-1)
+            xyz = torch.where(f > delta, f.pow(3), 3.0 * delta ** 2 * (f - 4.0 / 29.0)) * white
+            linear = torch.matmul(xyz, xyz_to_rgb.t()).clamp(0.0, 1.0)
+            rgb = torch.where(linear > 0.0031308, 1.055 * linear.pow(1.0 / 2.4) - 0.055, 12.92 * linear)
+            return (rgb * 255.0).permute(2, 0, 1)
+
+        height = swapped_face.shape[1]
+        width = swapped_face.shape[2]
+        ys = torch.linspace(0.0, 1.0, height, dtype=torch.float32, device=swapped_face.device).view(-1, 1)
+        xs = torch.linspace(0.0, 1.0, width, dtype=torch.float32, device=swapped_face.device).view(1, -1)
+        weight = torch.exp(-(((xs - 0.5) ** 2) / 0.1152 + ((ys - 0.52) ** 2) / 0.18))
+        weight = (weight / weight.sum()).unsqueeze(-1)
+
+        lab_swap = to_lab(swapped_face)
+        lab_ref = to_lab(original_face)
+
+        mean_swap = (lab_swap * weight).sum(dim=(0, 1))
+        mean_ref = (lab_ref * weight).sum(dim=(0, 1))
+        std_swap = (((lab_swap - mean_swap) ** 2) * weight).sum(dim=(0, 1)).clamp_min(1e-4).sqrt()
+        std_ref = (((lab_ref - mean_ref) ** 2) * weight).sum(dim=(0, 1)).clamp_min(1e-4).sqrt()
+
+        matched = (lab_swap - mean_swap) / std_swap * std_ref + mean_ref
+        blended = lab_swap + (matched - lab_swap) * float(strength)
+        return to_rgb(blended)
+
     def clear_mem(self):
         try:
             self.models.delete_models()

@@ -17,6 +17,7 @@ _cached_options = None
 _cached_device = None
 
 APP_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+APP_VERSION = "1.0.1"
 
 
 def app_path(*parts):

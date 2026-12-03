@@ -70,6 +70,7 @@ def main():
         'StrengthSwitch': False, 'StrengthSlider': 100,
         'FaceScaleSlider': 0,
         'ColorSwitch': False,
+        'ColorTransferSwitch': True, 'ColorTransferSlider': 100,
         'ColorBlueSlider': 0, 'ColorGreenSlider': 0, 'ColorRedSlider': 0,
         'ColorGammaSlider': 100,
         'BorderState': False, 'BorderBlurSlider': 0,
