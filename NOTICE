@@ -1,0 +1,57 @@
+NOTICE
+======
+
+Rope-龙 (Rope-loong)
+Copyright (C) 2026 Rope-龙 contributors
+
+本项目是 **Rope-Opal**（一个已停止维护的开源换脸工具）的修改版，
+依据 GNU General Public License v3.0 发布。原始版权归 Rope-Opal 作者所有。
+
+This project is a modified version of **Rope-Opal**, distributed under the
+GNU General Public License v3.0. Original copyright belongs to the Rope-Opal authors.
+
+原项目 / Upstream
+-----------------
+Rope-Opal（已停止维护 / discontinued）
+
+本项目相对于上游的主要修改 / Principal changes since upstream
+--------------------------------------------------------------
+日期 / Date: 2026-12
+
+1. 界面 / UI
+   - 全量汉化，界面字体统一为微软雅黑，移除底部外部链接
+   - 启用 Per-Monitor V2 DPI 感知，修复 2560×1440 下文字模糊
+   - 参数面板重排，行距统一为 26px
+   - 换脸模型由 ttk.Combobox 改为平铺点选（原下拉列表在自绘面板中失效）
+   - 主图与图标重绘，软件更名为 Rope-龙 / Rope-loong
+
+2. 模型 / Models
+   - 删除 blendswap_256
+   - 新增 HyperSwap 1A/1B/1C、SimSwap、Ghost、HiFiFace、AlphaFace
+     及三个 crossface embedding 转换器
+   - 按模型元数据取对齐模板（arcface_128 / arcface_112_v1 / mtcnn_512），
+     不再写死 arcface_128
+   - 按模型元数据做输入归一化与输出反归一化，与 FaceFusion 参考实现逐位对齐
+
+3. 缺陷修复 / Bug fixes
+   - 修复 VideoManager.clear_mem() 误删 Models 属性导致 AttributeError
+   - 修复 Models.set_swapper() 弹出错误键名导致 ONNX session 泄漏、显存不释放
+   - 修复「释放显存」清理路径失效
+   - 修复切换模型时显存泄漏
+   - 修复 DPI 感知开启后历史窗口几何被按错误单位解释（窗口缩小、面板被裁）
+   - 修复最大化状态在重启后丢失
+   - 修复 GUI 程序调用 nvidia-smi / ffmpeg / ffplay 时反复弹出控制台黑窗
+   - 移除全部代码注释与 docstring
+
+4. 工程 / Engineering
+   - 依赖升级至 torch 2.7.1+cu128 / onnxruntime-gpu 1.22.0，支持 RTX 50 系列
+   - 重写启动器（PyInstaller，无控制台窗口）
+
+模型权重 / Model weights
+------------------------
+本仓库**不包含**任何模型权重。权重版权归各自作者所有，授权条款各不相同，
+其中部分明确限定仅限非商业研究用途。详见 MODELS.md。
+
+许可证 / License
+----------------
+GNU General Public License v3.0，全文见 LICENSE。

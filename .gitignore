@@ -1,0 +1,39 @@
+# 虚拟环境（约 19GB，自行创建）
+/env/
+/venv/
+/.venv/
+
+# 模型权重（约 4.5GB，自行下载，见 MODELS.md）
+/models/*
+!/models/place_model_files_here
+
+# 用户数据与本地配置
+/inpic/
+/invideo/
+/out/
+/data.json
+/saved_parameters.json
+/merged_embeddings.txt
+
+# 运行日志
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# 构建产物
+/build/
+/dist/
+/_build/
+*.spec
+/Rope-龙.exe
+
+# 编辑器与系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

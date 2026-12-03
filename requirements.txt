@@ -1,0 +1,23 @@
+# Rope-龙 / Rope-loong 依赖清单 (2026-12)
+# 目标平台：Windows 10/11 x64 + NVIDIA 显卡（含 RTX 50 系列 Blackwell sm_120）
+# 关键版本：torch 2.7.1+cu128 / onnxruntime-gpu 1.22.0 / numpy 1.26.4
+
+--extra-index-url https://download.pytorch.org/whl/cu128
+
+numpy==1.26.4
+opencv-python==4.7.0.72
+scikit-image==0.21.0
+tk==0.1.0
+pillow==9.5.0
+onnx==1.14.0
+onnxruntime-gpu==1.22.0
+protobuf==4.23.2
+torch==2.7.1+cu128
+torchvision==0.22.1+cu128
+torchaudio==2.7.1
+tqdm
+ftfy
+regex
+
+# 注意：onnxruntime-gpu 1.22.0 的 pip 包不含 CUDA/cuDNN 运行库。
+# 需要 CUDA 12.x + cuDNN 9 的 DLL 可被加载，具体做法见 README「环境准备」一节。
