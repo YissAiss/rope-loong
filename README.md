@@ -8,7 +8,7 @@
 >
 > 按 GNU GPL v3.0 发布，改动清单见 [NOTICE](NOTICE)，逐条更新记录见 [CHANGELOG.md](CHANGELOG.md)。
 
-> 本仓库**不包含模型权重**（约 4.5GB，且授权条款各异）。开始前请先读 [MODELS.md](MODELS.md)。
+> 本仓库**不包含模型权重**（约 4.7GB，且授权条款各异）。双击 `download_models.bat` 可一键下载，详见 [MODELS.md](MODELS.md)。
 
 ---
 
@@ -41,7 +41,7 @@
 | 显卡 | NVIDIA，显存 **6GB 以上**（1080p 视频建议 8GB+） |
 | 驱动 | NVIDIA 驱动支持 CUDA 12.x |
 | Python | **3.10**（仅首次安装依赖时需要，之后用内置环境） |
-| 磁盘 | 约 25GB（依赖约 19GB + 模型约 4.5GB） |
+| 磁盘 | 约 25GB（依赖约 19GB + 模型约 4.7GB） |
 
 不支持 AMD / Intel 显卡，也不支持纯 CPU 运行——所有模型都是 CUDA 版本。
 
