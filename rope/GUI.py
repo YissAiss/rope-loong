@@ -399,141 +399,95 @@ class GUI(tk.Tk):
         self.layer['parameters_canvas'].bind("<MouseWheel>", self.panel_wheel)
 
         self.static_widget['30'] = GE.Separator_x(parameters_control_frame, 0, 41)
-        top_border_delta = 16
-        bottom_border_delta = 16
-        switch_delta = 26
-        row_delta = 26
-        row = 8
-        column = 160
 
-        self.widget['RestorerSwitch'] = GE.Switch2(self.layer['parameters_frame'], 'RestorerSwitch', '人脸修复', 3, self.update_data,'parameter', 398, 20, 1, row)
-        row += switch_delta
-        self.widget['RestorerTypeTextSel'] = GE.TextSelection(self.layer['parameters_frame'], 'RestorerTypeTextSel', '修复模型', 3,self.update_data, 'parameter', 'parameter', 398, 20, 1,row, 0.62)
-        row += row_delta
-        self.widget['RestorerDetTypeTextSel'] = GE.TextSelection(self.layer['parameters_frame'], 'RestorerDetTypeTextSel','检测对齐', 3, self.update_data, 'parameter','parameter', 398, 20, 1, row, 0.62)
-        row += row_delta
-        self.widget['RestorerSlider'] = GE.Slider2(self.layer['parameters_frame'], 'RestorerSlider', '混合度', 3, self.update_data,'parameter', 398, 20, 1, row, 0.62)
-        row += top_border_delta
-        self.static_widget['9'] = GE.Separator_x(self.layer['parameters_frame'], 0, row)
-        row += bottom_border_delta
+        layout = GE.Layout(width)
+        rows = [
+            ('switch', 'RestorerSwitch', '人脸修复'),
+            ('select', 'RestorerTypeTextSel', '修复模型'),
+            ('select', 'RestorerDetTypeTextSel', '检测对齐'),
+            ('slider', 'RestorerSlider', '混合度'),
+            ('sep', '9'),
+            ('slider', 'ThresholdSlider', '相似度阈值'),
+            ('sep', '3'),
+            ('switch', 'OrientSwitch', '方向'),
+            ('slider', 'OrientSlider', '角度'),
+            ('sep', '2'),
+            ('switch', 'StrengthSwitch', '强度'),
+            ('slider', 'StrengthSlider', '数量(倍数)'),
+            ('sep', '5'),
+            ('slider', 'BorderTopSlider', '顶部距离'),
+            ('slider', 'BorderSidesSlider', '侧边距离'),
+            ('slider', 'BorderBottomSlider', '底部距离'),
+            ('slider', 'BorderBlurSlider', '边界混合'),
+            ('sep', '7'),
+            ('switch', 'DiffSwitch', '差异度'),
+            ('slider', 'DiffSlider', '数量'),
+            ('sep', '8'),
+            ('switch', 'OccluderSwitch', '遮挡'),
+            ('slider', 'OccluderSlider', '大小'),
+            ('switch', 'XSegSwitch', 'XSeg 遮罩'),
+            ('sep', '10'),
+            ('switch', 'FaceParserSwitch', '人脸解析'),
+            ('slider', 'FaceParserSlider', '背景'),
+            ('slider', 'MouthParserSlider', '嘴'),
+            ('sep', '12'),
+            ('switch', 'CLIPSwitch', '文本遮罩'),
+            ('entry', 'CLIPTextEntry', '遮罩词'),
+            ('slider', 'CLIPSlider', '数量'),
+            ('sep', '11'),
+            ('slider', 'BlendSlider', '遮罩混合度'),
+            ('sep', '13'),
+            ('switch', 'ColorTransferSwitch', '色彩匹配'),
+            ('slider', 'ColorTransferSlider', '匹配强度'),
+            ('switch', 'ColorSwitch', '颜色调整'),
+            ('slider', 'ColorRedSlider', '红'),
+            ('slider', 'ColorGreenSlider', '绿'),
+            ('slider', 'ColorBlueSlider', '蓝'),
+            ('slider', 'ColorGammaSlider', '伽玛'),
+            ('sep', '6'),
+            ('switch', 'FaceAdjSwitch', '输入人脸调整'),
+            ('slider', 'KPSXSlider', '关键点 X'),
+            ('slider', 'KPSYSlider', '关键点 Y'),
+            ('slider', 'KPSScaleSlider', '关键点缩放'),
+            ('slider', 'FaceScaleSlider', '人脸缩放'),
+            ('sep', '4'),
+            ('slider', 'ThreadsSlider', '线程数'),
+            ('select', 'DetectTypeTextSel', '检测模型'),
+            ('slider', 'DetectScoreSlider', '检测分数'),
+            ('select', 'RecordTypeTextSel', '录制类型'),
+            ('slider', 'VideoQualSlider', 'FFMPEG质量'),
+            ('select', 'MergeTextSel', '融合方式', 'control'),
+            ('model', 'SwapperModelSel', '换脸模型'),
+            ('select', 'SwapperTypeTextSel', '交换分辨率'),
+        ]
+        layout.fit_labels([spec[2] for spec in rows if spec[0] != 'sep'])
+        params_frame = self.layer['parameters_frame']
 
-        self.widget['ThresholdSlider'] = GE.Slider2(self.layer['parameters_frame'], 'ThresholdSlider', '相似度阈值', 3,self.update_data, 'parameter', 398, 20, 1, row, 0.62)
-        row += top_border_delta
-        self.static_widget['3'] = GE.Separator_x(self.layer['parameters_frame'], 0, row)
-        row += bottom_border_delta
+        for spec in rows:
+            if spec[0] == 'sep':
+                self.static_widget[spec[1]] = GE.Separator_x(params_frame, 0, layout.separator())
+                continue
 
-        self.widget['OrientSwitch'] = GE.Switch2(self.layer['parameters_frame'], 'OrientSwitch', '方向', 3, self.update_data, 'parameter', 398, 20, 1, row)
-        row += switch_delta
-        self.widget['OrientSlider'] = GE.Slider2(self.layer['parameters_frame'], 'OrientSlider', '角度', 3, self.update_data,'parameter', 398, 20, 1, row, 0.62)
-        row += top_border_delta
-        self.static_widget['2'] = GE.Separator_x(self.layer['parameters_frame'], 0, row)
-        row += bottom_border_delta
+            kind, name, text = spec[0], spec[1], spec[2]
+            data_type = spec[3] if len(spec) > 3 else 'parameter'
 
-        self.widget['StrengthSwitch'] = GE.Switch2(self.layer['parameters_frame'], 'StrengthSwitch', '强度', 3, self.update_data,'parameter', 398, 20, 1, row)
-        row += switch_delta
-        self.widget['StrengthSlider'] = GE.Slider2(self.layer['parameters_frame'], 'StrengthSlider', '数量(倍数)', 3, self.update_data,'parameter', 398, 20, 1, row, 0.62)
-        row += top_border_delta
-        self.static_widget['5'] = GE.Separator_x(self.layer['parameters_frame'], 0, row)
-        row += bottom_border_delta
+            if kind == 'switch':
+                widget = GE.Switch2(params_frame, name, text, 3, self.update_data, 'parameter', width, 0, 0, 0, layout=layout)
+            elif kind == 'slider':
+                widget = GE.Slider2(params_frame, name, text, 3, self.update_data, 'parameter', width, 0, 0, 0, 0.0, layout=layout)
+            elif kind == 'select':
+                widget = GE.TextSelection(params_frame, name, text, 3, self.update_data, data_type, data_type, width, 0, 0, 0, 0.0, layout=layout)
+            elif kind == 'entry':
+                widget = GE.Text_Entry(params_frame, name, text, 3, self.update_data, 'parameter', width, 0, 0, 0, 0.0, layout=layout)
+            else:
+                widget = GE.ModelCombo(params_frame, name, text, 3, self.update_data, 'parameter', 'parameter', width, 0, 0, 0, 0.0, layout=layout)
 
-        self.widget['BorderTopSlider'] = GE.Slider2(self.layer['parameters_frame'], 'BorderTopSlider', '顶部距离', 3,self.update_data, 'parameter', 398, 20, 1, row, 0.62)
-        row += row_delta
-        self.widget['BorderSidesSlider'] = GE.Slider2(self.layer['parameters_frame'], 'BorderSidesSlider', '侧边距离', 3,self.update_data, 'parameter', 398, 20, 1, row, 0.62)
-        row += row_delta
-        self.widget['BorderBottomSlider'] = GE.Slider2(self.layer['parameters_frame'], 'BorderBottomSlider', '底部距离', 3,self.update_data, 'parameter', 398, 20, 1, row, 0.62)
-        row += row_delta
-        self.widget['BorderBlurSlider'] = GE.Slider2(self.layer['parameters_frame'], 'BorderBlurSlider', '边界混合', 3,self.update_data, 'parameter', 398, 20, 1, row, 0.62)
-        row += top_border_delta
-        self.static_widget['7'] = GE.Separator_x(self.layer['parameters_frame'], 0, row)
-        row += bottom_border_delta
+            self.widget[name] = widget
 
-        self.widget['DiffSwitch'] = GE.Switch2(self.layer['parameters_frame'], 'DiffSwitch', '差异度', 3, self.update_data,'parameter', 398, 20, 1, row)
-        row += switch_delta
-        self.widget['DiffSlider'] = GE.Slider2(self.layer['parameters_frame'], 'DiffSlider', '数量', 3, self.update_data,'parameter', 398, 20, 1, row, 0.62)
-        row += top_border_delta
-        self.static_widget['8'] = GE.Separator_x(self.layer['parameters_frame'], 0, row)
-        row += bottom_border_delta
+        self.layer['parameters_frame'].configure(height=layout.bottom + 12)
 
-        self.widget['OccluderSwitch'] = GE.Switch2(self.layer['parameters_frame'], 'OccluderSwitch', '遮挡', 3, self.update_data,'parameter', 398, 20, 1, row)
-        row += switch_delta
-        self.widget['OccluderSlider'] = GE.Slider2(self.layer['parameters_frame'], 'OccluderSlider', '大小', 3, self.update_data,'parameter', 398, 20, 1, row, 0.62)
-        row += row_delta
-        self.widget['XSegSwitch'] = GE.Switch2(self.layer['parameters_frame'], 'XSegSwitch', 'XSeg 遮罩', 3, self.update_data,'parameter', 398, 20, 1, row)
-        row += top_border_delta
-        self.static_widget['10'] = GE.Separator_x(self.layer['parameters_frame'], 0, row)
-        row += bottom_border_delta
-
-        self.widget['FaceParserSwitch'] = GE.Switch2(self.layer['parameters_frame'], 'FaceParserSwitch', '人脸解析', 3,self.update_data, 'parameter', 398, 20, 1, row)
-        row += switch_delta
-        self.widget['FaceParserSlider'] = GE.Slider2(self.layer['parameters_frame'], 'FaceParserSlider', '背景', 3, self.update_data,'parameter', 398, 20, 1, row, 0.62)
-        row += row_delta
-        self.widget['MouthParserSlider'] = GE.Slider2(self.layer['parameters_frame'], 'MouthParserSlider', '嘴', 3, self.update_data,'parameter', 398, 20, 1, row, 0.62)
-        row += top_border_delta
-        self.static_widget['12'] = GE.Separator_x(self.layer['parameters_frame'], 0, row)
-        row += bottom_border_delta
-
-        self.widget['CLIPSwitch'] = GE.Switch2(self.layer['parameters_frame'], 'CLIPSwitch', '文本遮罩', 3, self.update_data,'parameter', 398, 20, 1, row)
-        row += switch_delta
-        self.widget['CLIPTextEntry'] = GE.Text_Entry(self.layer['parameters_frame'], 'CLIPTextEntry', '遮罩词', 3,self.update_data, 'parameter', 398, 20, 1, row, 0.62)
-        row += row_delta
-        self.widget['CLIPSlider'] = GE.Slider2(self.layer['parameters_frame'], 'CLIPSlider', '数量', 3, self.update_data,'parameter', 398, 20, 1, row, 0.62)
-        row += top_border_delta
-        self.static_widget['11'] = GE.Separator_x(self.layer['parameters_frame'], 0, row)
-        row += bottom_border_delta
-
-        self.widget['BlendSlider'] = GE.Slider2(self.layer['parameters_frame'], 'BlendSlider', '遮罩混合度', 3, self.update_data,'parameter', 398, 20, 1, row, 0.62)
-        row += top_border_delta
-        self.static_widget['13'] = GE.Separator_x(self.layer['parameters_frame'], 0, row)
-        row += bottom_border_delta
-
-        self.widget['ColorTransferSwitch'] = GE.Switch2(self.layer['parameters_frame'], 'ColorTransferSwitch', '色彩匹配', 3, self.update_data,'parameter', 398, 20, 1, row)
-        row += switch_delta
-        self.widget['ColorTransferSlider'] = GE.Slider2(self.layer['parameters_frame'], 'ColorTransferSlider', '匹配强度', 3, self.update_data,'parameter', 398, 20, 1, row, 0.62)
-        row += row_delta
-        self.widget['ColorSwitch'] = GE.Switch2(self.layer['parameters_frame'], 'ColorSwitch', '颜色调整', 3, self.update_data,'parameter', 398, 20, 1, row)
-        row += switch_delta
-        self.widget['ColorRedSlider'] = GE.Slider2(self.layer['parameters_frame'], 'ColorRedSlider', '红', 3, self.update_data,'parameter', 398, 20, 1, row, 0.62)
-        row += row_delta
-        self.widget['ColorGreenSlider'] = GE.Slider2(self.layer['parameters_frame'], 'ColorGreenSlider', '绿', 3, self.update_data,'parameter', 398, 20, 1, row, 0.62)
-        row += row_delta
-        self.widget['ColorBlueSlider'] = GE.Slider2(self.layer['parameters_frame'], 'ColorBlueSlider', '蓝', 3, self.update_data,'parameter', 398, 20, 1, row, 0.62)
-        row += row_delta
-        self.widget['ColorGammaSlider'] = GE.Slider2(self.layer['parameters_frame'], 'ColorGammaSlider', '伽玛', 3,self.update_data, 'parameter', 398, 20, 1, row, 0.62)
-        row += top_border_delta
-        self.static_widget['6'] = GE.Separator_x(self.layer['parameters_frame'], 0, row)
-        row += bottom_border_delta
-
-        self.widget['FaceAdjSwitch'] = GE.Switch2(self.layer['parameters_frame'], 'FaceAdjSwitch', '输入人脸调整', 3,self.update_data, 'parameter', 398, 20, 1, row)
-        row += switch_delta
-        self.widget['KPSXSlider'] = GE.Slider2(self.layer['parameters_frame'], 'KPSXSlider', '关键点 X', 3, self.update_data,'parameter', 398, 20, 1, row, 0.62)
-        row += row_delta
-        self.widget['KPSYSlider'] = GE.Slider2(self.layer['parameters_frame'], 'KPSYSlider', '关键点 Y', 3, self.update_data,'parameter', 398, 20, 1, row, 0.62)
-        row += row_delta
-        self.widget['KPSScaleSlider'] = GE.Slider2(self.layer['parameters_frame'], 'KPSScaleSlider', '关键点缩放', 3, self.update_data, 'parameter', 398, 20, 1, row, 0.62)
-        row += row_delta
-        self.widget['FaceScaleSlider'] = GE.Slider2(self.layer['parameters_frame'], 'FaceScaleSlider', '人脸缩放', 3, self.update_data, 'parameter', 398, 20, 1, row, 0.62)
-        row += top_border_delta
-        self.static_widget['4'] = GE.Separator_x(self.layer['parameters_frame'], 0, row)
-        row += bottom_border_delta
-
-        self.widget['ThreadsSlider'] = GE.Slider2(self.layer['parameters_frame'], 'ThreadsSlider', '线程数', 3, self.update_data,'parameter', 398, 20, 1, row, 0.62)
-
-        row += row_delta
-        self.widget['DetectTypeTextSel'] = GE.TextSelection(self.layer['parameters_frame'], 'DetectTypeTextSel', '检测模型', 3,self.update_data, 'parameter', 'parameter', 398, 20, 1, row,0.62)
-        row += row_delta
-        self.widget['DetectScoreSlider'] = GE.Slider2(self.layer['parameters_frame'], 'DetectScoreSlider', '检测分数', 3,self.update_data, 'parameter', 398, 20, 1, row, 0.62)
-        row += row_delta
-        self.widget['RecordTypeTextSel'] = GE.TextSelection(self.layer['parameters_frame'], 'RecordTypeTextSel', '录制类型', 3,self.update_data, 'parameter', 'parameter', 398, 20, 1, row,0.62)
-        row += row_delta
-        self.widget['VideoQualSlider'] = GE.Slider2(self.layer['parameters_frame'], 'VideoQualSlider', 'FFMPEG质量', 3,self.update_data, 'parameter', 398, 20, 1, row, 0.62)
-        row += row_delta
-        self.widget['MergeTextSel'] = GE.TextSelection(self.layer['parameters_frame'], 'MergeTextSel', '融合方式', 3,self.update_data, 'control', 'control', 398, 20, 1, row, 0.62)
-        row += row_delta
-        self.widget['SwapperModelSel'] = GE.ModelCombo(self.layer['parameters_frame'], 'SwapperModelSel', '换脸模型', 3, self.update_data, 'parameter', 'parameter', 398, 20, 1, row, 0.62)
-        row += row_delta * max(1, len(getattr(self.widget['SwapperModelSel'], 'rows', [1])))
-        self.widget['SwapperTypeTextSel'] = GE.TextSelection(self.layer['parameters_frame'], 'SwapperTypeTextSel','交换分辨率', 3, self.update_data, 'parameter','parameter', 398, 20, 1, row, 0.62)
-
-        self.layer['parameters_frame'].configure(height=row + 40)
+        if layout.overflow:
+            print('[layout] 参数行越界:', layout.overflow)
 
         self.layer['tooltip_frame'] = tk.Frame(self.layer['parameter_frame'], style.canvas_frame_label_3, height=80)
         self.layer['tooltip_frame'].grid(row=2, column=0, columnspan=2, sticky='NEWS', padx=0, pady=0)

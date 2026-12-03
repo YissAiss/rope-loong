@@ -30,7 +30,7 @@
 - **LAB 色彩匹配**：换脸结果自动对齐原图的肤色、色温与亮度分布，强度可调（v1.0.1 新增）
 - **视频与图片**：视频逐帧处理并保留音轨，图片批量处理
 - **中文界面**：全量汉化，微软雅黑，深色主题
-- **高 DPI 清晰**：Per-Monitor V2 DPI 感知，2K / 4K 下文字不发虚
+- **高 DPI 清晰**：Per-Monitor V2 DPI 感知，2K / 4K 下文字不发虚；参数面板按字体实测值布局，换分辨率、换缩放下文字都不会被裁切（v1.0.2）
 - **离线运行**：无任何网络请求，素材不出本机
 
 ## 系统要求
@@ -114,11 +114,13 @@ env\python.exe scripts\check_env.py --md5
 
 ### 5. 启动
 
-双击 **`rope-loong.exe`**，或命令行：
+双击 **`rope-loong.exe`**，或者双击 **`run.bat`**（跑源码版，改过代码后用它）。命令行等价于：
 
 ```cmd
 env\pythonw.exe Rope.py
 ```
+
+`run.bat debug` 会用带控制台的 `python.exe` 前台运行，出错时 traceback 直接打在窗口里，排查问题用这个。
 
 首次启动会生成 `data.json` 记录窗口位置和上次用的文件夹，下次自动恢复。
 
@@ -145,6 +147,7 @@ Rope-龙/
 ├─ rope-loong.exe         启动器（PyInstaller 打包）
 ├─ Rope.py                程序入口
 ├─ launcher.py            启动器源码
+├─ run.bat                源码版启动脚本（run.bat debug 可看控制台）
 ├─ setup.bat              一键安装依赖
 ├─ download_models.bat    一键下载模型
 ├─ requirements.txt
@@ -243,6 +246,7 @@ Rope-龙/
 setup.bat                    :: create venv and install dependencies
 env\python.exe scripts\check_env.py   :: verify CUDA and models
 rope-loong.exe                  :: launch
+run.bat                      :: launch from source (run.bat debug for console)
 ```
 
 Model weights are **not** included — see [MODELS.md](MODELS.md) for the file list, MD5 checksums and licensing notes.

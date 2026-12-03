@@ -58,7 +58,7 @@ text_3 = {
     'activeforeground':         'white',
     'relief':                   'flat',
     'border':                   '0',
-    'font':                     Theme.font(9)
+    'font':                     Theme.font(10)
     }    
     
 
@@ -136,6 +136,24 @@ text_selection_on_2 = {
     'border':                   '0',
     'font':                     Theme.font(10)
     }       
+
+segment_off_3 = {  
+    'bg':                       '#212126', 
+    'fg':                       '#7A7A7A', 
+    'activebackground':         '#2E2E36', 
+    'activeforeground':         '#FFFFFF',
+    'relief':                   'flat',
+    'border':                   '0'
+    }    
+
+segment_on_3 = {  
+    'bg':                       '#3A3A44', 
+    'fg':                       '#FFFFFF', 
+    'activebackground':         '#3A3A44', 
+    'activeforeground':         '#FFFFFF',
+    'relief':                   'flat',
+    'border':                   '0'
+    }    
     
 
 parameter_switch_3 = {  

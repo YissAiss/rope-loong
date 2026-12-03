@@ -40,3 +40,4 @@ desktop.ini
 
 # 本机开发记录（含本地路径，不随仓库发布）
 /DEV_NOTES.md
+/.workbuddy/

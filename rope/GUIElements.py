@@ -1,9 +1,120 @@
+import os
 import tkinter as tk
 from PIL import Image, ImageTk
 
 from  rope.Dicts import DEFAULT_DATA, mode_display
 import rope.Styles as style
 from rope import Theme
+
+
+_ICON_CACHE = {}
+
+
+def _resolve_path(path):
+    try:
+        from rope import Compat
+        candidate = Compat.app_path(path)
+        if os.path.isfile(candidate):
+            return candidate
+    except Exception:
+        pass
+    return path
+
+
+def _scaled_icon(path, height):
+    height = int(height)
+    key = (path, height)
+    icon = _ICON_CACHE.get(key)
+    if icon is not None:
+        return icon
+    img = Image.open(_resolve_path(path)).convert('RGBA')
+    box = img.split()[-1].getbbox()
+    if box:
+        img = img.crop(box)
+    width = max(1, int(round(img.width * float(height) / max(1, img.height))))
+    icon = ImageTk.PhotoImage(img.resize((width, height), Image.LANCZOS))
+    _ICON_CACHE[key] = icon
+    return icon
+
+
+class Layout():
+
+    def __init__(self, width, size=None, top=8):
+        self.width = int(width)
+        self.font = tk.font.Font(family=Theme.get_font_family(),
+                                 size=size or Theme.SIZE_NORMAL,
+                                 weight='normal')
+        self._fonts = {int(self.font.cget('size')): self.font}
+        self.line_h = int(self.font.metrics('linespace'))
+        self.ctrl_h = max(20, self.line_h + 2)
+        self.row_gap = 6
+        self.row_h = self.ctrl_h + self.row_gap
+        self.col_gap = 8
+        self.sep_gap = 8
+        self.pad_right = 8
+        self.label_px = 0
+        self.y = top
+        self.bottom = top
+        self.overflow = []
+
+    def font_at(self, size):
+        size = int(size)
+        found = self._fonts.get(size)
+        if found is None:
+            found = tk.font.Font(family=Theme.get_font_family(), size=size,
+                                 weight='normal')
+            self._fonts[size] = found
+        return found
+
+    def measure(self, text, font=None):
+        return (font or self.font).measure(text)
+
+    def fit_labels(self, texts):
+        widest = 0
+        for text in texts:
+            width = self.font.measure(text + ' ')
+            if width > widest:
+                widest = width
+        self.label_px = min(int(widest) + 12, int(self.width * 0.42))
+        return self.label_px
+
+    def col_x(self):
+        return self.label_px + self.col_gap
+
+    def avail(self):
+        return self.width - self.col_x() - self.pad_right
+
+    def take(self, rows=1):
+        y = self.y
+        self.y += self.row_h * rows
+        if self.y > self.bottom:
+            self.bottom = self.y
+        return y
+
+    def separator(self):
+        y = self.y - self.row_gap + self.sep_gap
+        self.y = y + 1 + self.sep_gap
+        if self.y > self.bottom:
+            self.bottom = self.y
+        return y
+
+    def fit_text(self, text, max_width):
+        for size in (self.font.cget('size'), Theme.SIZE_SMALL, Theme.SIZE_TINY):
+            font = self.font_at(size)
+            if font.measure(text) <= max_width:
+                return font, text
+        font = self.font_at(Theme.SIZE_TINY)
+        trimmed = text
+        while trimmed and font.measure(trimmed + '…') > max_width:
+            trimmed = trimmed[:-1]
+        if trimmed:
+            return font, trimmed + '…'
+        return font, text[:1]
+
+    def check(self, name, right_edge):
+        if right_edge > self.width - 1:
+            self.overflow.append((name, int(right_edge)))
+        return right_edge
 
 
 class Separator_x():
@@ -455,7 +566,7 @@ class Button():
         self.set(self.default_data[self.name+'State'])  
 
 class TextSelection():
-    def __init__(self, parent, name, display_text, style_level, function, argument, data_type, width, height, x, y, text_percent):
+    def __init__(self, parent, name, display_text, style_level, function, argument, data_type, width, height, x, y, text_percent, layout=None):
         self.blank = tk.PhotoImage()
 
         self.default_data = DEFAULT_DATA
@@ -464,8 +575,6 @@ class TextSelection():
         self.function = function
         self.argument = argument
         self.data_type = data_type
-        self.width = width
-        self.height = height
         self.style = []
         self.info = []
 
@@ -474,13 +583,30 @@ class TextSelection():
             self.text_style = style.text_3
             self.sel_off_style = style.text_selection_off_3
             self.sel_on_style = style.text_selection_on_3
+            self.segment_off_style = style.segment_off_3
+            self.segment_on_style = style.segment_on_3
         
         if style_level == 2:
             self.frame_style = style.canvas_frame_label_2
             self.text_style = style.text_2
             self.sel_off_style = style.text_selection_off_2
             self.sel_on_style = style.text_selection_on_2
-        
+            self.segment_off_style = style.text_selection_off_2
+            self.segment_on_style = style.text_selection_on_2
+
+        self.segmented = layout is not None and style_level == 3
+
+        if self.segmented:
+            self.width = layout.width
+            self.height = layout.ctrl_h
+            self.text_width = layout.label_px
+            x = 0
+            y = layout.take()
+        else:
+            self.width = width
+            self.height = height
+            self.text_width = int(width*(1.0-text_percent))
+
         self.display_text = display_text+' '
         
         self.textselect_label = {}
@@ -490,11 +616,17 @@ class TextSelection():
         self.ts_frame = tk.Frame(self.parent, self.frame_style, width=self.width, height=self.height)
         self.ts_frame.place(x=x, y=y)
         self.ts_frame.bind("<Enter>", lambda event: self.on_enter())
+
+        label_options = {}
+        if self.segmented:
+            label_options['font'] = layout.font
         
-        self.text_width = int(width*(1.0-text_percent)) 
-        
-        self.text_label = tk.Label(self.ts_frame, self.text_style, image=self.blank, compound='c', text=self.display_text, anchor='e', width=self.text_width, height=height)
+        self.text_label = tk.Label(self.ts_frame, self.text_style, image=self.blank, compound='c', text=self.display_text, anchor='e', width=self.text_width, height=self.height, **label_options)
         self.text_label.place(x=0, y=0)
+
+        if self.segmented:
+            self._build_segments(layout)
+            return
         
         self.font = tk.font.Font(family=Theme.get_font_family(), size=Theme.SIZE_NORMAL, weight="normal")
         x_spacing = self.text_width + 10
@@ -513,17 +645,71 @@ class TextSelection():
             
             x_spacing = x_spacing + m_len+10
 
+    def _build_segments(self, layout):
+        modes = list(self.default_data[self.name+'Modes'])
+        texts = [mode_display(mode) for mode in modes]
+        gap = 2
+        avail = layout.avail()
+        count = len(texts)
+        sizes = (layout.font.cget('size'), Theme.SIZE_SMALL, Theme.SIZE_TINY)
+
+        font = layout.font
+        base = [layout.measure(text) + 10 for text in texts]
+        for size in sizes:
+            candidate = layout.font_at(size)
+            widths_needed = [candidate.measure(text) + 10 for text in texts]
+            if sum(widths_needed) + gap * (count - 1) <= avail:
+                font = candidate
+                base = widths_needed
+                break
+        else:
+            font = layout.font_at(Theme.SIZE_TINY)
+            base = [font.measure(text) + 10 for text in texts]
+
+        needed = sum(base) + gap * (count - 1)
+        if needed <= avail:
+            extra = (avail - needed) / float(count)
+            widths = [int(width + extra) for width in base]
+        else:
+            cell = max(24, int((avail - gap * (count - 1)) / count))
+            widths = [cell for _ in texts]
+
+        widths[-1] += avail - (sum(widths) + gap * (count - 1))
+        x = layout.col_x()
+
+        for index, mode in enumerate(modes):
+            shown = texts[index]
+            cell_font = font
+            if cell_font.measure(shown) > widths[index] - 8:
+                cell_font, shown = layout.fit_text(shown, widths[index] - 8)
+            label = tk.Label(self.ts_frame, self.segment_off_style, text=shown,
+                             image=self.blank, compound='c', anchor='c',
+                             width=widths[index], height=self.height - 2,
+                             font=cell_font, cursor='hand2')
+            label.place(x=x, y=1)
+            label.bind("<ButtonRelease-1>",
+                       lambda event, mode=mode: self.select_ui_text_selection(mode))
+            label.bind("<Enter>", lambda event: self.on_enter())
+            self.textselect_label[mode] = label
+            if mode == self.selection:
+                label.configure(self.segment_on_style)
+            x += widths[index] + gap
+
+        layout.check(self.name, x - gap)
+
     def select_ui_text_selection(self, selection, request_frame=True):
-        for mode in self.default_data[self.name+'Modes']:
+        if selection not in self.textselect_label:
+            return
 
-            if mode==selection:      
-                self.textselect_label[mode].configure(self.sel_on_style)
-                self.selection = mode
-                if request_frame:
-                    self.function(self.argument, self.name)
+        on_style = self.segment_on_style if self.segmented else self.sel_on_style
+        off_style = self.segment_off_style if self.segmented else self.sel_off_style
 
-            else:
-                self.textselect_label[mode].configure(self.sel_off_style)  
+        for mode, label in self.textselect_label.items():
+            label.configure(on_style if mode == selection else off_style)
+
+        self.selection = selection
+        if request_frame:
+            self.function(self.argument, self.name)
 
     def add_info_frame(self, info):
         self.info = info 
@@ -552,7 +738,7 @@ class TextSelection():
  
 
 class Switch2():
-    def __init__(self, parent, name, display_text, style_level, function, argument, width, height, x, y):
+    def __init__(self, parent, name, display_text, style_level, function, argument, width, height, x, y, layout=None):
         self.blank = tk.PhotoImage()
         self.default_data = DEFAULT_DATA
         self.parent = parent
@@ -575,30 +761,43 @@ class Switch2():
             self.entry_style = style.entry_3 
       
         self.display_text = display_text
-        self.img = Image.open(style.icon['IconOff'])
-        self.img = self.img.resize((40,40), Image.ANTIALIAS)
-        self.icon_off = ImageTk.PhotoImage(self.img)    
-        
-        self.img = Image.open(style.icon['IconOn'])
-        self.img = self.img.resize((40,40), Image.ANTIALIAS)
-        self.icon_on = ImageTk.PhotoImage(self.img) 
+
+        if layout is not None:
+            self.width = layout.width
+            self.height = layout.ctrl_h
+            self.x = 0
+            self.y = layout.take()
+            icon_h = max(14, self.height - 4)
+        else:
+            icon_h = 40
+
+        self.icon_off = _scaled_icon(style.icon['IconOff'], icon_h)
+        self.icon_on = _scaled_icon(style.icon['IconOn'], icon_h)
+        icon_w = self.icon_off.width()
 
         self.switch_frame = tk.Frame(self.parent, self.frame_style, width=self.width, height=self.height)
         self.switch_frame.place(x=self.x, y=self.y)
         self.switch_frame.bind("<Enter>", lambda event: self.on_enter())
  
-
-        toggle_width = 40
-        text_width = self.width-toggle_width
-        
-        self.switch = tk.Label(self.switch_frame, style.parameter_switch_3, image=self.icon_off, width=toggle_width, height=self.height)
+        self.switch = tk.Label(self.switch_frame, style.parameter_switch_3, image=self.icon_off, width=icon_w, height=icon_h)
         if self.state:
             self.switch.configure(image=self.icon_on)
-        self.switch.place(x=0, y=2)
+        self.switch.place(x=0, y=max(0, (self.height - icon_h) // 2))
         self.switch.bind("<ButtonRelease-1>", lambda event: self.toggle_switch(event))
         
-        self.switch_text = tk.Label(self.switch_frame, style.parameter_switch_3, image=self.blank, compound='right', text=self.display_text, anchor='w', width=text_width, height=height-2)
-        self.switch_text.place(x=50, y=0)
+        text_x = icon_w + 10
+        if layout is not None:
+            text_width = max(24, self.width - text_x - layout.pad_right)
+            text_options = {'font': layout.font}
+        else:
+            text_width = self.width - text_x
+            text_options = {}
+
+        self.switch_text = tk.Label(self.switch_frame, style.parameter_switch_3, image=self.blank, compound='right', text=self.display_text, anchor='w', width=text_width, height=self.height, **text_options)
+        self.switch_text.place(x=text_x, y=0)
+
+        if layout is not None:
+            layout.check(self.name, text_x + text_width)
 
     def toggle_switch(self, event, set_value=None, request_frame=True):
         if set_value==None:
@@ -646,7 +845,7 @@ class Switch2():
         self.set(self.default_data[self.name+'State'])        
                 
 class Slider2():
-    def __init__(self, parent, name, display_text, style_level, function, argument, width, height, x, y, slider_percent):
+    def __init__(self, parent, name, display_text, style_level, function, argument, width, height, x, y, slider_percent, layout=None):
 
         self.default_data = DEFAULT_DATA
         self.blank = tk.PhotoImage() 
@@ -679,7 +878,17 @@ class Slider2():
         
         self.min_ = self.default_data[name+'Min']
         self.max_ = self.default_data[name+'Max'] 
-        self.inc_ = self.default_data[name+'Inc']   
+        self.inc_ = self.default_data[name+'Inc']
+
+        if layout is not None:
+            width = layout.width
+            height = layout.ctrl_h
+            x = 0
+            y = layout.take()
+            self.width = width
+            self.height = height
+            self.x = x
+            self.y = y   
         self.display_text = display_text+' '         
 
         
@@ -695,7 +904,7 @@ class Slider2():
 
         self.txt_label_x = 0
         self.txt_label_y = 0
-        self.txt_label_width = int(width*(1.0-slider_percent))        
+        self.txt_label_width = int(width*(1.0-slider_percent)) if layout is None else layout.label_px        
 
         self.label = tk.Label(self.frame, self.text_style, image=self.blank, compound='c', text=self.display_text, anchor='e', width=self.txt_label_width, height=self.height)
         self.label.place(x=self.txt_label_x, y=self.txt_label_y)
@@ -719,8 +928,22 @@ class Slider2():
 
         self.slider_pad = 20
         self.entry_pad = 20
-        self.slider_left = self.slider_pad
-        self.slider_right = self.slider_canvas_width-self.entry_pad-self.entry_width 
+
+        if layout is not None:
+            self.slider_canvas_x = layout.col_x()
+            self.slider_canvas_width = self.entry_x - 10 - self.slider_canvas_x
+            self.slider.place(x=self.slider_canvas_x, y=0, width=self.slider_canvas_width, height=self.height)
+            self.entry_x = self.width - self.entry_width - 2
+            entry_h = layout.line_h + 4
+            self.entry.place(x=self.entry_x, y=max(0, (self.height - entry_h) // 2), width=self.entry_width, height=entry_h)
+            self.label.place(x=self.txt_label_x, y=self.txt_label_y, width=self.txt_label_width, height=self.height)
+            self.slider_left = 4
+            self.slider_right = self.slider_canvas_width - 4
+            layout.check(self.name, self.entry_x + self.entry_width)
+        else:
+            self.slider_left = self.slider_pad
+            self.slider_right = self.slider_canvas_width-self.entry_pad-self.entry_width
+
         self.slider_center = (self.height+1)/2
 
         self.oval_loc = self.pos2coord(self.amount)
@@ -980,7 +1203,7 @@ class Slider3():
         self.set(0)
 
 class Text_Entry():
-    def __init__(self, parent, name, display_text, style_level, function, data_type, width, height, x, y, text_percent):
+    def __init__(self, parent, name, display_text, style_level, function, data_type, width, height, x, y, text_percent, layout=None):
         self.blank = tk.PhotoImage()
 
         self.default_data = DEFAULT_DATA
@@ -1006,7 +1229,12 @@ class Text_Entry():
             self.sel_on_style = style.text_selection_on_2
         
         self.display_text = display_text+' '
-        
+
+        if layout is not None:
+            self.width = layout.width
+            self.height = layout.ctrl_h
+            x = 0
+            y = layout.take()
      
         self.entry_text = tk.StringVar()
         self.entry_text.set(self.default_data[self.name])
@@ -1015,16 +1243,30 @@ class Text_Entry():
         self.ts_frame.place(x=x, y=y)
         self.ts_frame.bind("<Enter>", lambda event: self.on_enter())
         
-        self.text_width = int(width*(1.0-text_percent))
+        if layout is not None:
+            self.text_width = layout.label_px
+            entry_x = layout.col_x()
+            entry_width = layout.avail()
+            entry_h = layout.line_h + 4
+            entry_y = max(0, (self.height - entry_h) // 2)
+        else:
+            self.text_width = int(width*(1.0-text_percent))
+            entry_x = self.text_width + 20
+            entry_width = self.width - self.text_width - 50
+            entry_h = 15
+            entry_y = 0
         
-        self.text_label = tk.Label(self.ts_frame, self.text_style, image=self.blank, compound='c', text=self.display_text, anchor='e', width=self.text_width, height=height)
+        self.text_label = tk.Label(self.ts_frame, self.text_style, image=self.blank, compound='c', text=self.display_text, anchor='e', width=self.text_width, height=self.height)
         self.text_label.place(x=0, y=0)
         
         
         
         self.entry = tk.Entry(self.ts_frame, style.entry_2, textvariable=self.entry_text)
-        self.entry.place(x=self.text_width+20, y=0, width = self.width-self.text_width-50, height=15) 
+        self.entry.place(x=entry_x, y=entry_y, width=entry_width, height=entry_h)
         self.entry.bind("<Return>", lambda event: self.send_text(self.entry_text.get())) 
+
+        if layout is not None:
+            layout.check(self.name, entry_x + entry_width)
         
     def send_text(self, text):
         self.function(self.data_type, self.name, use_markers=False)
@@ -1132,7 +1374,7 @@ class ModelCombo():
     MARGIN = 6
 
     def __init__(self, parent, name, display_text, style_level, function,
-                 argument, data_type, width, height, x, y, text_percent):
+                 argument, data_type, width, height, x, y, text_percent, layout=None):
         self.parent = parent
         self.name = name
         self.function = function
@@ -1163,19 +1405,42 @@ class ModelCombo():
 
         self.textselect_label = {}
 
+        font = rows = label_px = None
+        if layout is not None:
+            self.width = layout.width
+            self.ROW_H = layout.ctrl_h
+            self.GAP = 6
+            self.PAD = 4
+            self.MARGIN = layout.pad_right
+            font = layout.font
+            label_px = layout.label_px
+            self.max_rows = 3
+            rows = self._pack(font, label_px, layout.avail())[1]
+            for size in (Theme.SIZE_SMALL, Theme.SIZE_TINY):
+                if len(rows) <= self.max_rows:
+                    break
+                candidate = layout.font_at(size)
+                candidate_rows = self._pack(candidate, label_px, layout.avail())[1]
+                if len(candidate_rows) < len(rows):
+                    font, rows = candidate, candidate_rows
+        else:
+            self.max_rows = self.MAX_ROWS
+            for size in (Theme.SIZE_NORMAL, Theme.SIZE_SMALL, Theme.SIZE_TINY):
+                f = tk.font.Font(family=Theme.get_font_family(), size=size,
+                                 weight="normal")
+                lp, rs = self._pack(f)
+                font, rows, label_px = f, rs, lp
+                if len(rs) <= self.MAX_ROWS:
+                    break
+
+        if layout is not None:
+            x = 0
+            y = layout.take(len(rows))
+
         self.frame = tk.Frame(parent, style.canvas_frame_label_3,
-                              width=width, height=self.ROW_H * self.MAX_ROWS)
+                              width=self.width, height=self.ROW_H * len(rows))
         self.frame.place(x=x, y=y)
         self.frame.bind("<Enter>", lambda e: self.on_enter())
-
-        font = rows = label_px = None
-        for size in (Theme.SIZE_NORMAL, Theme.SIZE_SMALL, Theme.SIZE_TINY):
-            f = tk.font.Font(family=Theme.get_font_family(), size=size,
-                             weight="normal")
-            lp, rs = self._pack(f)
-            font, rows, label_px = f, rs, lp
-            if len(rs) <= self.MAX_ROWS:
-                break
 
         self._font = font
         self.rows = rows
@@ -1184,29 +1449,39 @@ class ModelCombo():
         total_h = self.ROW_H * len(rows)
         self.label = tk.Label(self.frame, style.text_3, text=self.display_text,
                               image=self.blank, compound='c', anchor='e',
-                              width=label_px, height=self.ROW_H)
+                              width=label_px, height=self.ROW_H, font=font)
         self.label.place(x=0, y=max(0, (total_h - self.ROW_H) // 2))
 
         start_x = label_px + self.GAP
+        right_edge = start_x
         for r, items in enumerate(rows):
             cx = start_x
             for mode, text, w in items:
                 lbl = tk.Label(self.frame, style.text_selection_off_3, text=text,
                                image=self.blank, compound='c', anchor='c',
-                               width=w, height=self.ROW_H)
+                               width=w, height=self.ROW_H, font=font,
+                               cursor='hand2')
                 lbl.place(x=cx, y=r * self.ROW_H)
                 lbl.bind("<ButtonRelease-1>",
                          lambda e, m=mode: self.select_ui_text_selection(m))
                 self.textselect_label[mode] = lbl
                 cx += w + self.GAP
+            if cx - self.GAP > right_edge:
+                right_edge = cx - self.GAP
+
+        if layout is not None:
+            layout.check(self.name, right_edge)
 
         if self.selection in self.textselect_label:
-            self.textselect_label[self.selection].configure(
-                style.text_selection_on_3)
+            on_style = dict(style.text_selection_on_3)
+            on_style.pop('font', None)
+            self.textselect_label[self.selection].configure(on_style)
 
-    def _pack(self, font):
-        label_px = font.measure(self.display_text) + 10
-        avail = self.width - (label_px + self.GAP) - self.MARGIN
+    def _pack(self, font, label_px=None, avail=None):
+        if label_px is None:
+            label_px = font.measure(self.display_text) + 10
+        if avail is None:
+            avail = self.width - (label_px + self.GAP) - self.MARGIN
         rows, cur, cx = [], [], 0
         for mode in self.modes:
             text = self._display(mode)
