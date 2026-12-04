@@ -94,7 +94,13 @@ class VideoManager():
 
         self.control = []
 
-        
+        self.detect_cache = {}
+        self.detect_cache_key = None
+        self.detect_lock = threading.Lock()
+        self.detect_interval = 2
+        self.resize_cache = {}
+        self.blur_cache = {}
+        self.lab_cache = {}
 
 
 
@@ -139,6 +145,7 @@ class VideoManager():
             self.frame_q = []            
             self.r_frame_q = []             
             self.found_faces = []
+            self.clear_caches()
             self.add_action("set_slider_length",self.video_frame_total-1)
 
         self.capture.set(cv2.CAP_PROP_POS_FRAMES, self.current_frame)        
@@ -156,8 +163,9 @@ class VideoManager():
         self.is_video_loaded = False
         self.play = False 
         self.frame_q = []            
-        self.r_frame_q = [] 
+        self.r_frame_q = []
         self.found_faces = []
+        self.clear_caches()
         self.image = Compat.imread_unicode(file)
         if self.image is None:
             print('[Rope-龙] 无法读取图片:', file)
@@ -253,6 +261,7 @@ class VideoManager():
 
 
     def play_video(self, command):
+        self.clear_caches()
         if command == "play":
             self.play = True
             self.fps_average = []            
@@ -350,8 +359,8 @@ class VideoManager():
 
             self.timer = time.time()
             frame_width = int(self.capture.get(3))
-            frame_width = int(self.capture.get(3))
             frame_height = int(self.capture.get(4))
+            self.record_size = (frame_width, frame_height)
 
             self.start_time = float(self.capture.get(cv2.CAP_PROP_POS_FRAMES) / float(self.fps))            
             
@@ -365,10 +374,14 @@ class VideoManager():
                         '-hide_banner',
                         '-loglevel',    'error',
                         "-an",       
-                        "-r",           str(self.fps),
-                        "-i",           "pipe:",
+                        "-f",           "rawvideo",
+                        "-pixel_format","rgb24",
+                        "-video_size",  str(frame_width)+"x"+str(frame_height),
+                        "-framerate",   str(self.fps),
+                        "-i",           "pipe:0",
                         "-vf",          "format=yuvj420p",
                         "-c:v",         "libx264",
+                        "-preset",      "veryfast",
                         "-crf",         str(self.parameters['VideoQualSlider']),
                         "-r",           str(self.fps),
                         "-s",           str(frame_width)+"x"+str(frame_height),
@@ -432,9 +445,12 @@ class VideoManager():
                     image = self.process_qs[index]['ProcessedFrame']  
                     
                     if self.parameters['RecordTypeTextSel']=='FFMPEG':
-                        pil_image = Image.fromarray(image)
-                        pil_image.save(self.sp.stdin, 'BMP')   
-                    
+                        raw = image
+                        width, height = self.record_size
+                        if raw.shape[1] != width or raw.shape[0] != height:
+                            raw = cv2.resize(raw, (width, height))
+                        self.sp.stdin.write(np.ascontiguousarray(raw, dtype=np.uint8).tobytes())
+
                     elif self.parameters['RecordTypeTextSel']=='OPENCV':
                         self.sp.write(cv2.cvtColor(image, cv2.COLOR_BGR2RGB))
 
@@ -538,29 +554,21 @@ class VideoManager():
         
         if img_x<512 and img_y<512:
             if img_x <= img_y:
-                tscale = v2.Resize((int(512*img_y/img_x), 512), antialias=True)
+                img = self.get_resize((int(512*img_y/img_x), 512), True)(img)
             else:
-                tscale = v2.Resize((512, int(512*img_x/img_y)), antialias=True)
+                img = self.get_resize((512, int(512*img_x/img_y)), True)(img)
 
-            img = tscale(img)
-            
         elif img_x<512:
-            tscale = v2.Resize((int(512*img_y/img_x), 512), antialias=True)
-            img = tscale(img)
-        
+            img = self.get_resize((int(512*img_y/img_x), 512), True)(img)
+
         elif img_y<512:
-            tscale = v2.Resize((512, int(512*img_x/img_y)), antialias=True)
-            img = tscale(img)    
+            img = self.get_resize((512, int(512*img_x/img_y)), True)(img)
 
         if parameters['OrientSwitch']:
             img = v2.functional.rotate(img, angle=parameters['OrientSlider'], interpolation=v2.InterpolationMode.BILINEAR, expand=True)
 
-        kpss = self.func_w_test("detect", self.models.run_detect, img, parameters['DetectTypeTextSel'], max_num=20, score=parameters['DetectScoreSlider']/100.0)
-        ret = []
-        for face_kps in kpss:
-            face_emb, _ = self.func_w_test('recognize',  self.models.run_recognize, img, face_kps)
-            ret.append([face_kps, face_emb])
-        
+        ret = self.get_face_candidates(img, frame_number, parameters)
+
         if ret:
             for fface in ret:
                 for found_face in self.found_faces:
@@ -586,9 +594,8 @@ class VideoManager():
             print('------------------------')  
         
         if img_x <512 or img_y < 512:
-            tscale = v2.Resize((img_y, img_x), antialias=True)
             img = img.permute(2,0,1)
-            img = tscale(img)
+            img = self.get_resize((img_y, img_x), True)(img)
             img = img.permute(1,2,0)
             
 
@@ -597,6 +604,53 @@ class VideoManager():
 
         
         return img.astype(np.uint8)
+
+    def get_resize(self, size, antialias=False):
+        key = (size[0], size[1], antialias)
+        transform = self.resize_cache.get(key)
+        if transform is None:
+            transform = v2.Resize(size, interpolation=v2.InterpolationMode.BILINEAR, antialias=antialias)
+            self.resize_cache[key] = transform
+        return transform
+
+    def get_blur(self, radius, sigma):
+        key = (radius, sigma)
+        transform = self.blur_cache.get(key)
+        if transform is None:
+            transform = transforms.GaussianBlur(radius, sigma)
+            self.blur_cache[key] = transform
+        return transform
+
+    def clear_caches(self):
+        with self.detect_lock:
+            self.detect_cache.clear()
+            self.detect_cache_key = None
+        self.lab_cache.clear()
+
+    def get_face_candidates(self, img, frame_number, parameters):
+        detect_key = (parameters['DetectTypeTextSel'], parameters['DetectScoreSlider'])
+        with self.detect_lock:
+            if detect_key != self.detect_cache_key:
+                self.detect_cache.clear()
+                self.detect_cache_key = detect_key
+            cached = None
+            if frame_number % self.detect_interval:
+                cached = self.detect_cache.get(frame_number - 1)
+            if cached is not None:
+                return cached
+
+        kpss = self.func_w_test("detect", self.models.run_detect, img, parameters['DetectTypeTextSel'], max_num=20, score=parameters['DetectScoreSlider']/100.0)
+        ret = []
+        for face_kps in kpss:
+            face_emb, _ = self.func_w_test('recognize', self.models.run_recognize, img, face_kps)
+            ret.append([face_kps, face_emb])
+
+        with self.detect_lock:
+            self.detect_cache[frame_number] = ret
+            if len(self.detect_cache) > 8:
+                for old in sorted(self.detect_cache)[:-8]:
+                    del self.detect_cache[old]
+        return ret
 
     def findCosineDistance(self, vector1, vector2):
         cos_dist = 1.0 - np.dot(vector1, vector2)/(np.linalg.norm(vector1)*np.linalg.norm(vector2))
@@ -636,9 +690,9 @@ class VideoManager():
         tform = trans.SimilarityTransform()
         tform.estimate(kps, dst) 
 
-        t512 = v2.Resize((512, 512), interpolation=v2.InterpolationMode.BILINEAR, antialias=False)
-        t256 = v2.Resize((256, 256), interpolation=v2.InterpolationMode.BILINEAR, antialias=False)
-        t128 = v2.Resize((128, 128), interpolation=v2.InterpolationMode.BILINEAR, antialias=False)
+        t512 = self.get_resize((512, 512))
+        t256 = self.get_resize((256, 256))
+        t128 = self.get_resize((128, 128))
 
         original_face_512 = v2.functional.affine(img, tform.rotation*57.2958, (tform.translation[0], tform.translation[1]) , tform.scale, 0, center = (0,0), interpolation=v2.InterpolationMode.BILINEAR )
         original_face_512 = v2.functional.crop(original_face_512, 0,0, 512, 512)
@@ -757,16 +811,16 @@ class VideoManager():
         border_mask[:, :, :left] = 0
         border_mask[:, :, right:] = 0
 
-        gauss = transforms.GaussianBlur(parameters['BorderBlurSlider']*2+1, (parameters['BorderBlurSlider']+1)*0.2)
-        border_mask = gauss(border_mask)        
+        gauss = self.get_blur(parameters['BorderBlurSlider']*2+1, (parameters['BorderBlurSlider']+1)*0.2)
+        border_mask = gauss(border_mask)
 
         swap_mask = torch.ones((128, 128), dtype=torch.float32, device=device)
         swap_mask = torch.unsqueeze(swap_mask,0)    
 
         if parameters["DiffSwitch"]:
             mask = self.apply_fake_diff(swap, original_face_512, parameters["DiffSlider"])
-            gauss = transforms.GaussianBlur(parameters['BlendSlider']*2+1, (parameters['BlendSlider']+1)*0.2)
-            mask = gauss(mask.type(torch.float32)) 
+            gauss = self.get_blur(parameters['BlendSlider']*2+1, (parameters['BlendSlider']+1)*0.2)
+            mask = gauss(mask.type(torch.float32))
             swap = swap*mask + original_face_512*(1-mask)
  
         if parameters["RestorerSwitch"]: 
@@ -796,8 +850,8 @@ class VideoManager():
             swap_mask *= mask
 
 
-        gauss = transforms.GaussianBlur(parameters['BlendSlider']*2+1, (parameters['BlendSlider']+1)*0.2)
-        swap_mask = gauss(swap_mask)  
+        gauss = self.get_blur(parameters['BlendSlider']*2+1, (parameters['BlendSlider']+1)*0.2)
+        swap_mask = gauss(swap_mask)
         
 
         swap_mask = torch.mul(swap_mask, border_mask)
@@ -908,7 +962,7 @@ class VideoManager():
 
         outpred = torch.clamp(outpred, 0, 1)
         outpred = torch.squeeze(outpred).unsqueeze(0)
-        gauss = transforms.GaussianBlur(31, 5.0)
+        gauss = self.get_blur(31, 5.0)
         outpred = gauss(outpred)
         outpred = torch.clamp(outpred, 0.5, 1.0)
         outpred = torch.sub(outpred, 0.5)
@@ -1090,8 +1144,8 @@ class VideoManager():
         
     def apply_restorer(self, swapped_face_upscaled, parameters):     
         temp = swapped_face_upscaled
-        t512 = v2.Resize((512, 512), antialias=False)
-        t256 = v2.Resize((256, 256), antialias=False)  
+        t512 = self.get_resize((512, 512))
+        t256 = self.get_resize((256, 256))
         
         if parameters['RestorerDetTypeTextSel'] == 'Blend' or parameters['RestorerDetTypeTextSel'] == 'Reference':
             if parameters['RestorerDetTypeTextSel'] == 'Blend':
@@ -1174,13 +1228,24 @@ class VideoManager():
         if strength <= 0:
             return swapped_face
 
-        white = torch.tensor([0.95047, 1.0, 1.08883], dtype=torch.float32, device=swapped_face.device)
-        rgb_to_xyz = torch.tensor([[0.4124564, 0.3575761, 0.1804375],
-                                   [0.2126729, 0.7151522, 0.0721750],
-                                   [0.0193339, 0.1191920, 0.9503041]], dtype=torch.float32, device=swapped_face.device)
-        xyz_to_rgb = torch.tensor([[3.2404542, -1.5371385, -0.4985314],
-                                   [-0.9692660, 1.8760108, 0.0415560],
-                                   [0.0556434, -0.2040259, 1.0572252]], dtype=torch.float32, device=swapped_face.device)
+        cache_key = (str(swapped_face.device), swapped_face.shape[1], swapped_face.shape[2])
+        cached = self.lab_cache.get(cache_key)
+        if cached is None:
+            white = torch.tensor([0.95047, 1.0, 1.08883], dtype=torch.float32, device=swapped_face.device)
+            rgb_to_xyz = torch.tensor([[0.4124564, 0.3575761, 0.1804375],
+                                       [0.2126729, 0.7151522, 0.0721750],
+                                       [0.0193339, 0.1191920, 0.9503041]], dtype=torch.float32, device=swapped_face.device)
+            xyz_to_rgb = torch.tensor([[3.2404542, -1.5371385, -0.4985314],
+                                       [-0.9692660, 1.8760108, 0.0415560],
+                                       [0.0556434, -0.2040259, 1.0572252]], dtype=torch.float32, device=swapped_face.device)
+            height = swapped_face.shape[1]
+            width = swapped_face.shape[2]
+            ys = torch.linspace(0.0, 1.0, height, dtype=torch.float32, device=swapped_face.device).view(-1, 1)
+            xs = torch.linspace(0.0, 1.0, width, dtype=torch.float32, device=swapped_face.device).view(1, -1)
+            weight = torch.exp(-(((xs - 0.5) ** 2) / 0.1152 + ((ys - 0.52) ** 2) / 0.18))
+            cached = (white, rgb_to_xyz, xyz_to_rgb, (weight / weight.sum()).unsqueeze(-1))
+            self.lab_cache[cache_key] = cached
+        white, rgb_to_xyz, xyz_to_rgb, weight = cached
         delta = 6.0 / 29.0
 
         def to_lab(image):
@@ -1203,13 +1268,6 @@ class VideoManager():
             rgb = torch.where(linear > 0.0031308, 1.055 * linear.pow(1.0 / 2.4) - 0.055, 12.92 * linear)
             return (rgb * 255.0).permute(2, 0, 1)
 
-        height = swapped_face.shape[1]
-        width = swapped_face.shape[2]
-        ys = torch.linspace(0.0, 1.0, height, dtype=torch.float32, device=swapped_face.device).view(-1, 1)
-        xs = torch.linspace(0.0, 1.0, width, dtype=torch.float32, device=swapped_face.device).view(1, -1)
-        weight = torch.exp(-(((xs - 0.5) ** 2) / 0.1152 + ((ys - 0.52) ** 2) / 0.18))
-        weight = (weight / weight.sum()).unsqueeze(-1)
-
         lab_swap = to_lab(swapped_face)
         lab_ref = to_lab(original_face)
 
@@ -1223,6 +1281,7 @@ class VideoManager():
         return to_rgb(blended)
 
     def clear_mem(self):
+        self.clear_caches()
         try:
             self.models.delete_models()
         except Exception as exc:
