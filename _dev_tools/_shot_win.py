@@ -46,6 +46,10 @@ if __name__ == '__main__':
     hits = find_windows()
     print('windows:', hits)
     if hits:
+        hwnd = hits[0][0]
+        ctypes.windll.user32.SetForegroundWindow(hwnd)
+        __import__('time').sleep(2.0)
+        hits = find_windows()
         l, t, r, b = hits[0][2]
         img = ImageGrab.grab(bbox=(l, t, r, b), all_screens=True)
         path = os.path.join(OUT, 'rope_window.png')
